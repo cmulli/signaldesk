@@ -1,0 +1,15 @@
+{
+  "name": "SignalDesk SPY V11.3",
+  "short_name": "SignalDesk",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07110e",
+  "theme_color": "#07110e",
+  "icons": [
+    {
+      "src": "/app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
