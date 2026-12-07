@@ -1,0 +1,123 @@
+# SignalDesk V12 shipped settings (reference only).
+# This file is NOT read at runtime. Strategy and feature flags are hard-coded in
+# the Python modules and cannot be changed by editing this file, a .env, or by
+# assignment. Install the package as-is. The only values you fill in are the
+# Webull paper keys (Save-Paper-Keys.cmd) and the account last-4 / owner /
+# Tailscale name (configure_account.py).
+#
+# =====================================================================================
+# SignalDesk SPY V12 - every setting in one place (defaults shipped in this package)
+# =====================================================================================
+# V12 has no single config file. The list below is a reference of the values already
+# shipped in the named Python files. Those flags are fixed in the code and cannot be
+# turned on or off by editing this file. Secrets live in .env (keys only).
+#
+# ---------------------------------- SECRETS (.env) -----------------------------------
+# .env  (create with Save-Paper-Keys.cmd; see .env.example)
+WEBULL_PAPER_APP_KEY=<WEBULL_APP_KEY>
+WEBULL_PAPER_APP_SECRET=<WEBULL_APP_SECRET>
+#
+# ----------------------------- ACCOUNT / IDENTITY PLACEHOLDERS -----------------------
+# Fill with:  python configure_account.py --last4 <WEBULL_ACCOUNT_LAST4> --owner <OWNER_NAME> --tailscale-name <PC_TAILSCALE_NAME>
+v11_broker.ACCOUNT_SUFFIX            = <WEBULL_ACCOUNT_LAST4>   # trades only the INDIVIDUAL_CASH/CASH paper account ending with this
+v11_engine / v11_history account tag = <WEBULL_ACCOUNT_LAST4>   # display + equity history key
+v12_local_ai.SYSTEM prompt name      = <OWNER_NAME>
+README / Monitor-V11 desk URL hint   = http://<PC_TAILSCALE_NAME>:8780
+#
+# ----------------------------- BROKER / LIVE LOCK (do not change in paper) -----------
+v11_broker.HOST                      = api.sandbox.webull.com   # anything else -> SystemExit "Live trading is locked"
+SPY_V12_TRADER: assert HOST == api.sandbox.webull.com
+v12_stream.SANDBOX_HTTP              = api.sandbox.webull.com
+v12_stream.SANDBOX_MQTT              = data-api.sandbox.webull.com
+v11_protection.BROKER_STOPS_ENABLED  = False   # legacy V11 stop path; V12 uses v12_estop instead
+#
+# ----------------------------- PORTS ------------------------------------------------
+v12_control: LOCK_PORT, TRADER_PORT, DESK_PORT = 18782, 18781, 8780
+#
+# ----------------------------- LOCAL AI (Ollama, free) -------------------------------
+v12_ai_provider.AI_PROVIDER          = local
+v12_ai_provider.CLOUD_AI_ENABLED     = False   # hard kill switch for paid OpenAI; keep False
+v12_ai_provider.LOCAL_DECISIONS_ENABLED = True
+v12_ai_provider.OLLAMA_URL           = http://127.0.0.1:11434
+v12_ai_provider.LOCAL_MODEL          = qwen3:4b-instruct
+v12_local_ai.KEEP_ALIVE              = 8h
+v12_local_ai.OLLAMA_TIMEOUT          = 11.0 s
+v12_local_ai.MIN_CONF                = 60      # model confidence needed to enter
+v12_local_ai options                 = temperature 0.2, num_ctx 3072, num_predict 220, think False, JSON schema output
+v12_local_ai.REV_PULL_ATR            = 1.0     # AI exit needs >= 1.0 M1-ATR pullback off best since entry
+v12_local_ai.REV_FLAGS               = live_spy_through_m1_ema9_against, last_m1_bar_closed_beyond_prior_bar_against
+v11_ai_limits.DAILY_DOLLARS          = 0.0     # paid AI budget ($0 = cloud off)
+v11_ai_limits.RESPONSE_SECONDS       = 15.0    # AI reply deadline; slow/failed reply = HOLD
+ai-config.json                       = {"enabled": false}   # legacy cloud config; leave disabled
+#
+# ----------------------------- AI TRIGGERS (v12_triggers.py) ------------------------
+FLAT_MIN_GAP          = 600 s   # flat safety check during entry window
+FLAT_SETUP_MIN_GAP    = 15 s    # min gap between flat setup triggers
+FLAT_FALLBACK         = 1200 s  # quiet check outside entry window
+LEVEL_BAND            = 0.12    # $ from a major level
+SAME_KEY_COOLDOWN     = 300 s
+PENDING_TTL           = 30 s
+BURST_WINDOW          = 60 s ; BURST_MIN = 0.40 ; BURST_ATR = 0.8 ; BURST_COOLDOWN = 180 s
+M1_BREAK_LOOKBACK     = 5
+HELD_HEARTBEAT        = 15 s ; HELD_MIN_GAP = 15 s ; HELD_MOVE = 0.20 ; STOP_BAND = 0.10 ; PREMIUM_MOVE = 0.12
+MAJOR_LEVELS          = VWAP, OR_high, OR_low, session high/low, prior_high, prior_low, prior_close
+CHOP_SKIP             = True (only matters when CHOP_GUARD_ENABLED, which is off)
+v11_ai_limits.FLAT_REQUEST_SECONDS = 60 ; HELD_REQUEST_SECONDS = 60 ; EVENT_REQUEST_SECONDS = 15
+v11_ai_limits.HELD_REVIEW_STALE_SECONDS = 150   # new entries pause if a held lane has no applied review this long
+#
+# ----------------------------- LOCAL RULES (v12_local_rules.py) ---------------------
+CHOP_GUARD_ENABLED = False ; CHOP_FAILED_BREAKS = 2
+PROFIT_LOCK_ENABLED = True ; PROFIT_LOCK_ACTIVATE = 0.40 ; PROFIT_LOCK_GIVEBACK = 0.50
+OPTION_TRAIL_ENABLED = True ; OPTION_TRAIL_ARM = 0.20 ; OPTION_TRAIL_GIVEBACK = 0.15
+AI_EXIT_MIN_HOLD_SECONDS = 0
+REVERSAL_EXIT_ENABLED = False ; REVERSAL_EXIT_ARM = 0.10 ; REVERSAL_EXIT_ATR = 1.25
+AI_EXIT_EVIDENCE_ENABLED = True
+AI_FAST_REVIEWS_ENABLED = True ; AI_FAST_HEARTBEAT_SECONDS = 10.0 ; AI_FAST_MIN_GAP_SECONDS = 5.0
+AI_FLAT_MONITOR_ENABLED = False ; AI_FLAT_MONITOR_SECONDS = 20 ; AI_FLAT_MONITOR_OFFSET = 5
+AI_REASK_AFTER_MISS_ENABLED = False ; AI_REASK_FIRST_SECONDS = 5 ; AI_REASK_EVERY_SECONDS = 15 ; AI_REASK_WINDOW_SECONDS = 120
+AI_BAR_SETTLE_DELAY_ENABLED = True ; AI_BAR_SETTLE_SECONDS = 5 ; AI_BAR_SETTLE_EARLY_WAKE_ENABLED = True (wake when the 1-minute REST bar lands, never later than 5.0 s)
+ENTRY_ZONE_TOLERANCE_ENABLED = True ; ENTRY_ZONE_FAVORABLE_TOL = 0.30 ; ENTRY_ZONE_ADVERSE_TOL = 0.05 ; ENTRY_ZONE_CAP_ADJUST = True
+DAY_LOCK_ENABLED = True ; DAY_LOCK_PERCENT = 7.0 ; DAY_LOCK_ENFORCE = False (paper: shadow/log only) ; DAY_LOCK_FALLBACK_EQUITY = 3500.0
+#
+# ----------------------------- ENTRY QUALITY (live; v12_local_rules.py, v12_local_ai.py) -----
+CHOP_DAY_BREAK_ENABLED = True ; CHOP_DAY_OR30_PCT = 0.6 ; CHOP_DAY_H60_PCT = 1.0 ; CHOP_DAY_BREAK_BARS = 60
+DAY_TREND_UPGRADE_ENABLED = True ; CHOP_DAY_SHADOW_UPGRADE_PCT = 1.2 (log only) ; DAY_TREND_VWAP_HOLD_BARS = 60 ; DAY_TREND_VWAP_MOVE_PCT = 0.5
+COUNTER_TREND_GUARD_ENABLED = True
+CHASE15_FILTER_ENABLED = True ; CHASE15_POINTS = 2.0 ; CHASE15_BARS = 15 ; CHASE15_PULLBACK_EXEMPT_ENABLED = True ; CHASE15_PULLBACK_POINTS = 0.5
+v12_local_ai.BREAKOUT_STANDDOWN = True ; STRETCH_ATR = 4.0 ; STRETCH_MIN_POINTS = 3.0
+DAILY_SAFETY_CAP_ENABLED = False (paper: no daily loss stop, no trade cap)
+FILL_FIX_LIVE_ENABLED = True ; entry order gets FILL_FIX_SHADOW_WINDOW_SECONDS = 8.0 to fill, reprice to the new ask at FILL_FIX_SHADOW_REPRICE_SECONDS = 3.0 (within the price cap)
+v12_stream data-stall restart = 45 s
+#
+# ----------------------------- ACCOUNT GUARD (v11_account.py) -----------------------
+DAILY_PROFIT_LOCK_ENABLED = False ; DAILY_PROFIT_LOCK_PERCENT = 5   # old +5% hard lock, OFF in paper
+buy allowed only if contract cost + $1 <= available (settled) cash; same-day proceeds not reused
+#
+# ----------------------------- CONTRACTS / QUOTES -----------------------------------
+v11_rules option filter: ask $0.50-$3.00 ; spread <= min($0.10, 5% of ask) ; quote fresh <= 5 s ; delay 0 ; bid/ask size >= 1
+SPY quote: fresh <= 3 s, spread <= $0.10, 60 s health warmup
+v12_option_watch: WIDE_ENABLED = True ; WIDE_STRIKES = 10 ; NEAR_PER_GROUP = 4 ; FRONTIER_PER_TYPE = 2
+                  FRONTIER_ASK = (0.50, 3.30) ; FRONTIER_MAX_AGE = 60 s ; FAR_EVERY = 4 ; BATCH = 20
+v11_timing.OPTION_POLL_SECONDS = 2.01 ; trader option poll spacing ~2.08 s (29 requests/min)
+#
+# ----------------------------- ORDERS -----------------------------------------------
+Size: 1 contract per lane (lanes 0DTE and NEXT; local AI only ever picks 0DTE)
+Buy: LIMIT DAY at live ask + $0.01 ; v11_entries ENTRY_LIFETIME = 20 s ; BUY_REPRICE_INTERVAL = 3 s ; BUY_WAIT_LIMIT = 8 s ; MAX_BUY_REPLACES = 2 ; MAX_BUY_PLACEMENTS = 2
+Sell: LIMIT DAY at bid - $0.01 ; v11_execution REPRICE_INTERVAL = 3 ; EXIT_WAIT_LIMIT = 20 ; MAX_EXIT_ORDERS = 6
+Emergency stop (v12_estop): broker STOP_LOSS at fill x (1 - ESTOP_FRACTION 0.50) ; RETRY_INTERVAL 15 s ; MAX_PLACE_ATTEMPTS 5
+#
+# ----------------------------- SESSION (v11_ai_features.py) --------------------------
+Entries 09:30 ET to 1 hour before close (15:00 normal, 12:00 on early-close days)
+Session exit (flatten) 15 minutes before close (15:45 normal)
+HOLIDAYS / EARLY lists cover 2026 and 2027 only -> extend before 2028 or the desk will not trade
+#
+# ----------------------------- SHADOW TESTS (log only, never trade; v12_early_trigger_shadow.py, v12_review_shadows.py, v12_fillfix_shadow.py)
+SHADOW_EARLY_TRIGGER_ENABLED = True ; SHADOW_EARLY_BURST_MIN = 0.25 ; SHADOW_EARLY_BURST_EXTRA = (0.30,) ; SHADOW_EARLY_FOLLOW_SECONDS = 180 ; SHADOW_EARLY_COOLDOWN_SECONDS = 180
+SHADOW_TREND_STOP_ENABLED = True ; SHADOW_TREND_STOP_BUFFER_PTS = 0.5
+SHADOW_QUIET_TAPE_ENABLED = True ; SHADOW_QUIET_TAPE_PCT = 0.6
+SHADOW_SPY_TRAIL_ENABLED = True ; SHADOW_SPY_TRAIL_PTS = 1.0 ; SHADOW_SPY_TRAIL_BACKSTOP = 0.25
+SHADOW_CLOSE_TRAIL_ENABLED = True ; SHADOW_CLOSE_TRAIL_FLOOR = 0.25
+FILL_FIX_SHADOW_ENABLED = True ; LIVE_REACHABLE = False (every shadow module: no order, AI or decision path)
+#
+# ----------------------------- STREAM ------------------------------------------------
+v12_stream: SILENCE_RESTART_SECONDS = 120 ; DELAYED_THRESHOLD_SECONDS = 60 ; REALTIME_THRESHOLD_SECONDS = 5

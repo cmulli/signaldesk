@@ -34,3 +34,17 @@ SignalDesk is packaged as a shareable Grok Bot template, so anyone can run their
 SignalDesk is one piece of a larger personal ops setup. A primary bot handles everyday work and routes specialized jobs to dedicated bots: the trading desk, inbox triage, news, shopping, a family wearable health dashboard that pulls Whoop and Oura data, personal finance, Sleeper fantasy football, and DataAnnotation work. Routines run on schedules. Gmail, Calendar, Drive, and X are connected, and the bots can start and check work on my PC remotely.
 
 Full write-up: [Building with Grok Bot: SignalDesk and a Personal Ops Stack](https://docs.google.com/document/d/1vc1B8EzVS1f_BjvQ3PHF6cN8Rs0U4S_uq-5z40unN3g/edit?usp=sharing)
+
+## What's in this repository
+
+This repo also has the sanitized SignalDesk V12 template from December 6, 2026 (paper only; live trading is locked in code):
+
+- `SETUP_GUIDE.md` — install on a fresh Windows PC, connect a Webull paper account, first run, and verification
+- `STRATEGY.md` — the full strategy with the real parameter values
+- `OPERATIONS.md` — daily routines, monitoring prompts, rules, and the go-live bar
+- `CHANGELOG.md` and `VERSION` — what's in this build
+- `code/` — the desk source, plus `code/SignalDesk-SPY-V12/.env.example` and `code/SignalDesk-SPY-V12/config.example`
+
+A zip of this same build is attached to the [v12 release](https://github.com/cmulli/signaldesk/releases/tag/v12). SHA256: `61efe62665adc859dab5443d3133982a3490073b8eac2de8b59edc4fea3eb521`.
+
+On your own copy, fill in the placeholders: `<WEBULL_APP_KEY>`, `<WEBULL_APP_SECRET>` (via `Save-Paper-Keys.cmd`), `<WEBULL_ACCOUNT_LAST4>`, `<OWNER_NAME>`, `<PC_TAILSCALE_NAME>` (via `configure_account.py`), and `<INSTALL_DIR>`, `<GO_LIVE_DATE>`, `<STARTING_BALANCE>` in the docs.

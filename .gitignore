@@ -1,0 +1,6 @@
+.env
+*.log
+logs/
+webull_v12_data/
+__pycache__/
+*.pyc
