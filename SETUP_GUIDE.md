@@ -94,10 +94,6 @@ ollama list            :: must show qwen3:4b-instruct
 - The exact model tag matters. `v12_ai_provider.LOCAL_MODEL = 'qwen3:4b-instruct'`, and `ollama_ready()` checks that tag.
 - V12 talks to `http://127.0.0.1:11434` only. `Start-SPY-V12.cmd` runs `v12_ollama_warm.py` first, which starts Ollama hidden if needed (no window) and loads the model with `keep_alive 8h`. While running, the desk's Ollama guard checks it every 30 s and restarts it if it stops answering.
 - Turn OFF Ollama auto-update: Ollama tray icon > Settings > uncheck "Auto-download updates". A forced auto-update can kill Ollama right before the open.
-
-### Slow CPU-only PC: the 13-second AI timeout (built in since 2026-12-10)
-Since package 2026-12-10 the desk waits up to `OLLAMA_TIMEOUT = 13.0` seconds for each local AI reply (it was 11.0). Nothing to do: it is part of the package, so do not edit it. On a CPU-only PC where `qwen3:4b-instruct` takes about 9-13 s per reply, replies that used to be skipped at 11 s are now evaluated like any other reply. The model, prompt, entry rules and exits are untouched, the desk's own 15-second limit on reply age still applies, and a reply is still rejected if the chart or price moved too far while waiting. Entries that wait 11-13 s are a few seconds later than on a fast PC. The AI model is unchanged (`qwen3:4b-instruct`): no lighter model passed the check described in the changelog, so there is no new `ollama pull` step.
-If you applied the old manual 13.0 edit from the 2026-12-08 guide, the overlay simply replaces it with the same value.
 - About 2.5 GB download. On a 6 GB GPU it fits fully in VRAM. Close games and other GPU apps during market hours.
 
 ---
