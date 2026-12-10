@@ -17,7 +17,7 @@ import copy, datetime as dt, json, os, queue, re, statistics, threading, time, u
 from v12_ai_provider import OLLAMA_URL as OLLAMA, LOCAL_MODEL as MODEL
 
 KEEP_ALIVE = "8h"
-OLLAMA_TIMEOUT = 11.0      # engine discards replies older than 15 s after capture
+OLLAMA_TIMEOUT = 13.0      # 2026-12-10 (was 11.0): CPU-only PCs take 9-13 s per reply. The engine still discards replies older than 15 s after capture, so 13 s is the practical maximum.
 MIN_CONF = 60
 REV_PULL_ATR = 1.0         # local EXIT needs >= 1.0 M1-ATR pullback off the best since entry ...
 REV_FLAGS = ('live_spy_through_m1_ema9_against', 'last_m1_bar_closed_beyond_prior_bar_against')  # ... plus one of these

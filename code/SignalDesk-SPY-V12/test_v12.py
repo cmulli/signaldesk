@@ -410,14 +410,15 @@ class LocalRules(unittest.TestCase):
         self.assertEqual(LR.m1_failed_breaks({'frames': {'M1': {'bars': y + today}}}), 0)
 
     def test_profit_lock_math(self):
-        self.assertEqual((LR.PROFIT_LOCK_ACTIVATE, LR.PROFIT_LOCK_GIVEBACK), (0.40, 0.50))   # 2026-11-17 40/50 trailing lock
+        self.assertEqual((LR.PROFIT_LOCK_ACTIVATE, LR.PROFIT_LOCK_GIVEBACK), (0.40, 0.35))   # 2026-12-07 40/35 trailing lock (was 40/50 from 2026-11-17)
         p = {'entry': 2.00, 'peak_bid': 2.78}           # +39%: not armed yet
         self.assertEqual(LR.profit_lock_reason(p, 2.10), '')
-        p['peak_bid'] = 3.00                            # +50%: armed; floor = 3.00 - .5*1.00 = 2.50
-        self.assertEqual(LR.profit_lock_reason(p, 2.51), '')
-        self.assertIn('Profit lock', LR.profit_lock_reason(p, 2.50))
+        p['peak_bid'] = 3.00                            # +50%: armed; floor = 3.00 - .35*1.00 = 2.65 (2026-12-07 40/35)
+        self.assertEqual(LR.profit_lock_reason(p, 2.66), '')
+        self.assertIn('Profit lock', LR.profit_lock_reason(p, 2.65))
         self.assertIn('Profit lock', LR.profit_lock_reason(p, 1.90))
-        self.assertIn('Profit lock', LR.profit_lock_reason({'entry': 2.00, 'peak_bid': 2.80}, 2.40))   # exactly +40% arms; floor 2.40
+        self.assertEqual(LR.profit_lock_reason({'entry': 2.00, 'peak_bid': 2.80}, 2.53), '')          # exactly +40% arms; floor 2.52 (2026-12-07 40/35)
+        self.assertIn('Profit lock', LR.profit_lock_reason({'entry': 2.00, 'peak_bid': 2.80}, 2.52))
         self.assertEqual(LR.profit_lock_reason({'entry': 0, 'peak_bid': 3}, 1), '')
         self.assertEqual(LR.profit_lock_reason(p, None), '')
 
@@ -470,8 +471,11 @@ class LocalRulesInEngine(unittest.TestCase):
             qq = copy.deepcopy(q); qq[sym] = dict(qq[sym], bid=bid, ask=bid + .02, ts=now, received=now, delay=0, bid_size=10)
             e.s['broker'].update(positions_at=now, open_orders_at=now, balance_at=now)
             e.manage_positions(now, dict(s, ts=now, received=now), qq, c, True, (s['bid'] + s['ask']) / 2, True, e.s['day'], 600)
-        step(t + 5, 2.82); step(t + 6, 2.41)   # peak +40.3%: lock floor 2.415 > trail floor 2.397
-        self.assertIn('Profit lock', p.get('exit_reason', ''))
+        step(t + 5, 2.60); self.assertFalse(p.get('exit_reason'))   # +29% on entry 2.01: not armed
+        step(t + 6, 2.40); self.assertFalse(p.get('exit_reason'))   # not armed, so no lock exit on the dip
+        step(t + 7, 2.90); self.assertFalse(p.get('exit_reason'))   # +44%: armed, at peak
+        step(t + 8, 2.59); self.assertFalse(p.get('exit_reason'))   # floor = 2.90 - .35*.89 = 2.5885 (2026-12-07 40/35)
+        step(t + 9, 2.58); self.assertIn('Profit lock', p.get('exit_reason', ''))
         self.assertTrue(any(x.get('event') == 'exit_trigger' and 'Profit lock' in x.get('reason', '') for x in ev))
 
     def test_profit_lock_inactive_on_bare_engine(self):
@@ -515,9 +519,12 @@ class OptionTrail(unittest.TestCase):
         # peak +40%: lock floor 2.40 is above trail floor 2.38 -> the lock fires first
         p = {'entry': 2.00, 'peak_bid': 2.80}
         self.assertIn('Profit lock', LR.profit_lock_reason(p, 2.40)); self.assertEqual(LR.option_trail_reason(p, 2.40), '')
-        # peak +50%: trail floor 2.55 is above lock floor 2.50 -> the trail fires first
+        # 2026-12-07 40/35: peak +50% -> lock floor 2.65 is now above trail floor 2.55 -> the lock fires first
         p = {'entry': 2.00, 'peak_bid': 3.00}
-        self.assertEqual(LR.profit_lock_reason(p, 2.55), ''); self.assertIn('Trail +20/15', LR.option_trail_reason(p, 2.55))
+        self.assertIn('Profit lock', LR.profit_lock_reason(p, 2.55)); self.assertIn('Trail +20/15', LR.option_trail_reason(p, 2.55))
+        # peak +100% (1.75x entry is the crossover with a 35% giveback): trail floor 3.40 is above lock floor 3.30 -> the trail fires first
+        p = {'entry': 2.00, 'peak_bid': 4.00}
+        self.assertEqual(LR.profit_lock_reason(p, 3.40), ''); self.assertIn('Trail +20/15', LR.option_trail_reason(p, 3.40))
         # +30% peak: lock not armed, trail armed
         p = {'entry': 2.00, 'peak_bid': 2.60}
         self.assertEqual(LR.profit_lock_reason(p, 2.21), ''); self.assertIn('Trail', LR.option_trail_reason(p, 2.21))
@@ -546,9 +553,11 @@ class OptionTrail(unittest.TestCase):
         step(t + 6, 2.00); self.assertFalse(p.get('exit_reason'))     # dip before arming: no trail exit
         step(t + 7, 3.00); self.assertFalse(p.get('exit_reason'))     # +49%: trail + lock armed, peak 3.00
         step(t + 8, 4.00, fresh=False); self.assertEqual(p['peak_bid'], 3.00)   # stale quote never moves the peak
-        step(t + 9, 2.56); self.assertFalse(p.get('exit_reason'))     # trail floor 2.55
-        step(t + 10, 2.55); self.assertIn('Trail +20/15', p.get('exit_reason', ''))   # lock floor would be 2.505
-        self.assertTrue(any(x.get('event') == 'exit_trigger' and 'Trail +20/15' in x.get('reason', '') for x in ev))
+        # 2026-12-07 40/35: at a +49% peak the lock floor (2.6535) is above the trail floor (2.55), so the lock fires first here;
+        # the trail-first case needs a peak above 1.75x entry (see test_interplay_with_profit_lock)
+        step(t + 9, 2.66); self.assertFalse(p.get('exit_reason'))     # above both floors
+        step(t + 10, 2.65); self.assertIn('Profit lock', p.get('exit_reason', ''))
+        self.assertTrue(any(x.get('event') == 'exit_trigger' and 'Profit lock' in x.get('reason', '') for x in ev))
 
     def test_engine_lock_still_fires_first_near_40(self):
         e, t, p, ev, step = self._engine()

@@ -285,8 +285,8 @@ header.top{margin-bottom:12px}h1{font-size:19px}.logo{display:none}.brand-sub{fo
 <div class="row"><span>Calendar</span><b>2026–2027 holidays</b></div>
 </div></section>
 <section class="card"><h3><span class="ic">↗</span>Exits</h3><div class="kv">
-<div class="row"><span>20/15 trailing stop</span><b>Arms at +20% · sells 15% off peak bid</b></div>
-<div class="row"><span>40/50 profit lock</span><b>Arms at +40% · exits if half the peak gain is given back</b></div>
+<div class="row"><span id="rule-trail-label">20/15 trailing stop</span><b id="rule-trail-text">Arms at +20% · sells 15% off peak bid</b></div>
+<div class="row"><span id="rule-lock-label">40/35 profit lock</span><b id="rule-lock-text">Arms at +40% · exits if 35% of the peak gain is given back</b></div>
 <div class="row"><span>Broker emergency stop</span><b>Webull-held stop near −50% of entry</b></div>
 <div class="row"><span>Structure stop</span><b>AI SPY invalidation level</b></div>
 <div class="row"><span>AI exit</span><b>Any P/L when the thesis breaks</b></div>
@@ -385,7 +385,7 @@ function decisionEvidence(name,s,now,stale){
 
 function exitRules(s){
   const r=s.exit_rules||{};
-  return {trailArm:Number(r.option_trail_arm ?? 0.20),trailGive:Number(r.option_trail_giveback ?? 0.15),lockArm:Number(r.profit_lock_activate ?? 0.40),lockGive:Number(r.profit_lock_giveback ?? 0.50),estop:Number(r.broker_emergency_stop_fraction ?? 0.50)};
+  return {trailArm:Number(r.option_trail_arm ?? 0.20),trailGive:Number(r.option_trail_giveback ?? 0.15),lockArm:Number(r.profit_lock_activate ?? 0.40),lockGive:Number(r.profit_lock_giveback ?? 0.35),estop:Number(r.broker_emergency_stop_fraction ?? 0.50)};
 }
 function positionTrailHtml(p,bid,unreal,s,now){
   const R=exitRules(s),entry=Number(p.entry),peak=Math.max(Number(p.peak_bid)||0,Number(bid)||0);
@@ -398,7 +398,21 @@ function positionTrailHtml(p,bid,unreal,s,now){
   const pct=uiNum(bid)&&entry>0?(Number(bid)-entry)/entry*100:null;   // null/'' bid -> no % (never -100%)
   return `<div class="pos-head"><span class="contract">${uiContract(p.symbol,p.contract)}</span><span class="badge">${esc(p.entry_type||'')}</span><span class="badge">${esc(p.side||'')}</span><span class="pos-pl ${uiTone(unreal)}">${esc(uiSigned(unreal))} <span class="muted">${esc(uiPct(pct))}</span></span></div><div class="trail-block"><div class="row"><span>Entry → Bid · Peak</span><b>${cash(entry)} → ${cash(bid)} · ${cash(p.peak_bid)}</b></div><div class="row"><span>Open P/L at bid</span><b>${cash(unreal)}</b></div><div class="row"><span>Live trail stop</span><b>${trailLine}</b></div><div class="row"><span>40/50 profit lock</span><b>${lockLine}</b></div><div class="row"><span>−50% emergency stop</span><b>${cash(estop)}${esc(estopState)}</b></div><div class="row"><span>Structure stop (SPY)</span><b>${cash(p.stop_spy)}</b></div><div class="row"><span>AI thesis</span><b>${esc(p.ai_reason||'Awaiting review')}</b></div><div class="row" style="border:0"><span>AI review age</span><b>${Number.isFinite(p.ai_review_at)?Math.max(0,now-p.ai_review_at).toFixed(1)+'s':'Unknown'}</b></div></div>`;
 }
+function renderExitRuleLabels(s){
+  const R=exitRules(s),p=x=>Math.round(x*100);
+  if($('rule-trail-label'))$('rule-trail-label').textContent=`${p(R.trailArm)}/${p(R.trailGive)} trailing stop`;
+  if($('rule-trail-text'))$('rule-trail-text').textContent=`Arms at +${p(R.trailArm)}% · sells ${p(R.trailGive)}% off peak bid`;
+  if($('rule-lock-label'))$('rule-lock-label').textContent=`${p(R.lockArm)}/${p(R.lockGive)} profit lock`;
+  if($('rule-lock-text'))$('rule-lock-text').textContent=`Arms at +${p(R.lockArm)}% · exits if ${p(R.lockGive)}% of the peak gain is given back`;
+}
+function chopRefusal(s,now){
+  // 2026-12-08: the AI said ENTER but the live chop-day filter refused the entry -> show that instead of ENTER
+  const outs=Object.values((s.ai||{}).lane_outcomes||{}),last=(s.ai||{}).last_response||0,nowS=Number(now)>1e11?Number(now)/1000:Number(now);
+  const r=outs.filter(o=>o&&o.event==='ai_action_rejected'&&/chop/i.test(String(o.reason||''))&&Number(o.time)>=last-1&&(!Number.isFinite(nowS)||nowS-Number(o.time)<600)).sort((a,b)=>b.time-a.time)[0];
+  return r||null;
+}
 function renderThinking(s,now,stale){
+  try{renderExitRuleLabels(s)}catch(e){}
   const th=s.ai_thinking||{},bias=th.bias||{},dec=th.decision||{},det=th.details||{};
   const mid=s.spy&&Number.isFinite(s.spy.bid)&&Number.isFinite(s.spy.ask)?(s.spy.bid+s.spy.ask)/2:null;
   const vwapReady=s.vwap&&s.vwap.ready&&Number.isFinite(s.vwap.value);
@@ -408,8 +422,10 @@ function renderThinking(s,now,stale){
   const pill=(lab,val,kind='')=>`<span class="bias-pill ${kind}"><span>${esc(lab)}</span> <b>${esc(val||'—')}</b></span>`;
   const kind=w=>(String(w).toLowerCase().startsWith('bull')?'bull':String(w).toLowerCase().startsWith('bear')?'bear':'');
   if($('think-bias')) $('think-bias').innerHTML=pill('M1',bias.m1||'—',kind(bias.m1))+pill('M5',bias.m5||'—',kind(bias.m5))+pill('M15',bias.m15||'—',kind(bias.m15))+`<span class="bias-pill"><b>${esc(vs)}</b></span>`;
-  const action=dec.action||'—', reason=dec.reason||(stale?'Snapshot stale — last decision may be old':'Waiting for the first review');
-  if($('think-decision')) $('think-decision').innerHTML=(action!=='—'?`<span class="act ${esc(action)}">${esc(action)}</span>`:'')+esc(reason);
+  let action=dec.action||'—', reason=dec.reason||(stale?'Snapshot stale — last decision may be old':'Waiting for the first review');
+  const refused=String(action).toUpperCase()==='ENTER'?chopRefusal(s,now):null;
+  if(refused){action='BLOCKED';reason='Blocked by chop filter · '+String(refused.reason||'').replace(/^Chop-day break filter:\s*/i,'');}
+  if($('think-decision')) $('think-decision').innerHTML=(action!=='—'?`<span class="act ${esc(action==='BLOCKED'?'WAIT':action)}">${esc(action==='BLOCKED'?'Blocked by chop filter':action)}</span>`:'')+esc(refused?reason.replace(/^Blocked by chop filter · /,''):reason);
   if($('think-watch')) $('think-watch').textContent=th.watching||s.ai?.next_trigger_note||'Waiting for the next review';
   const cands=det.candidates||[];
   const candRows=cands.length?`<div class="cand-wrap"><table class="cand-table"><thead><tr><th>Contract</th><th>Bid/Ask</th><th></th></tr></thead><tbody>${cands.map(c=>`<tr><td>${esc(c.symbol||'—')} ${c.strike!=null?esc(String(c.strike)+' '+(c.side||'')):''}</td><td>${cash(c.bid)} / ${cash(c.ask)}</td><td>${esc(c.status||'')} · ${esc(c.why||'')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">No candidate contracts yet.</p>';
@@ -458,7 +474,7 @@ function renderDown(){
 function renderAiDown(s,stale){const el=$('ai-down');if(!el)return;const la=s.local_ai_health,down=!stale&&la&&la.ollama_up===false;el.hidden=!down;uiSet('ai-down',down?`<b>Local AI is DOWN · no new entries</b>Ollama did not answer a live test${la.down_since?' since '+esc(uiHM(la.down_since)):''}${la.error?' ('+esc(la.error)+')':''}. The supervisor is restarting it; exits stay host-managed.${la.last_reply_at?' Last real reply '+esc(uiHM(la.last_reply_at))+'.':''}`:'');}
 function stateUsable(s){return !!(s&&typeof s==='object'&&s.lanes&&typeof s.lanes==='object'&&!Array.isArray(s.lanes)&&Object.prototype.hasOwnProperty.call(s,'now'));}
 function spySessionKind(now){const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit',hour12:false,weekday:'short'}).formatToParts(new Date(now*1000)).map(x=>[x.type,x.value]));const m=(Number(p.hour)%24)*60+Number(p.minute);if(m>=570&&m<960)return 'rth';if(m>=960)return 'ah';return 'pre';}
-function renderDayTag(s){const el=$('day-tag');if(!el)return;const t=s.day_tag;if(!t||!t.enabled){el.innerHTML='';return;}const cls=t.day_type==='chop'?'chop':t.day_type==='trend'?'normal':'muted',rng=Number.isFinite(t.open_range_pct)&&Number.isFinite(t.limit_pct)?` <span class="muted">${t.open_range_pct.toFixed(2)}% vs ${t.limit_pct.toFixed(1)}%</span>`:'',lv=Number.isFinite(t.call_level)&&Number.isFinite(t.put_level)?`<div class="lv"><span class="green">Call ${esc(cash(t.call_level))}</span> &middot; <span class="red">Put ${esc(cash(t.put_level))}</span></div>`:'',up=t.shadow_upgrade_trend?'<div class="note">Range now wide &ndash; trend upgrade (log only)</div>':'';el.innerHTML=`<span class="pill ${cls}">${esc(t.label||'Day: Pending')}</span>${rng}${lv}${up}`;}
+function renderDayTag(s){const el=$('day-tag');if(!el)return;const t=s.day_tag;if(!t||!t.enabled){el.innerHTML='';return;}const cls=t.day_type==='chop'?'chop':t.day_type==='trend'?'normal':'muted',em=t.tag_rule==='em'&&Number.isFinite(t.em_pct),rng=Number.isFinite(t.open_range_pct)&&Number.isFinite(t.limit_pct)?` <span class="muted">${t.open_range_pct.toFixed(2)}% vs ${t.limit_pct.toFixed(em?2:1)}%${em?` &middot; EM ${t.em_pct.toFixed(2)}%`:''}</span>`:'',lv=Number.isFinite(t.call_level)&&Number.isFinite(t.put_level)?`<div class="lv"><span class="green">Call ${esc(cash(t.call_level))}</span> &middot; <span class="red">Put ${esc(cash(t.put_level))}</span></div>`:'',up=t.shadow_upgrade_trend?'<div class="note">Range now wide &ndash; trend upgrade (log only)</div>':'';el.innerHTML=`<span class="pill ${cls}">${esc(t.label||'Day: Pending')}</span>${rng}${lv}${up}`;}
 function renderSpyChange(s,now){const el=$('spy-chg');if(!el)return;const q=s.spy,mid=q&&Number.isFinite(q.bid)&&Number.isFinite(q.ask)?(q.bid+q.ask)/2:null,kind=spySessionKind(now),base=kind==='ah'?s.session_close:s.prior_close;if(!(mid!=null&&Number.isFinite(base)&&base!==0)){el.textContent='';el.className='quote-chg muted';return;}const diff=mid-base,pct=diff/base*100,sign=diff>0?'+':diff<0?'':'',tone=diff>0?'green':diff<0?'red':'',label=kind==='pre'?'Pre':kind==='rth'?'Today':'After-hours';el.className='quote-chg';el.innerHTML=`<span class="${tone}">${sign}${esc(cash(diff))} (${sign}${pct.toFixed(2)}%)</span> <span class="muted">${label}</span>`;}
 async function readState(response){if(!response||!response.ok)throw Error('state');let s;if(typeof response.text==='function'){const raw=await response.text();if(!raw||!String(raw).trim())throw Error('empty');try{s=JSON.parse(raw);}catch(e){throw Error('partial');}}else{s=await response.json();}if(!stateUsable(s))throw Error('partial');return s;}
 async function refresh(){try{let response=await fetch('/state',{cache:'no-store'});let s=await readState(response);latestState=s;let now=Date.now()/1000,stale=!s.now||now-s.now>5||now-s.now < -5,b=s.broker||{},q=s.spy,v=s.vwap||{},daily=todayTrades(s),a=s.account_summary||{},account=b.balance||{};

@@ -57,8 +57,8 @@ A free local watcher checks every SPY tick (about 5 per second). The AI is only 
      - PUT: the mirror image of those
    - **not stretched:** price within 4 M1-ATR of VWAP
    - **no RSI extreme in the trade direction:** no PUT when M1 RSI ≤ 25, no CALL when RSI ≥ 75
-   - **chop-day breakout rule** (`v12_local_rules.chop_day_break_eval`): before 10:00 ET the day type is Pending and nothing is blocked. The day is Chop if the 09:30–09:59 range is under 0.6% of price (checked 10:00–10:29) or the 09:30–10:29 range is under 1.0% (from 10:30). On a Chop day a new entry needs a break-and-hold: the last completed M1 close beyond the prior 60 bars' high (call) or low (put). Trend days are never touched.
-   - **chop-to-trend upgrade:** a Chop day becomes Trend once the session range is at least 1.0% of price, or SPY holds one side of VWAP for 60 bars with a 0.5% move from the open.
+   - **chop-day breakout rule** (`v12_local_rules.chop_day_break_eval`): before 10:00 ET the day type is Pending and nothing is blocked. Since 2026-12-08 the Chop limits scale to the day's **expected move (EM)**: EM = the 0DTE at-the-money straddle mid (median 09:31-09:34 ET) as a percent of the 09:30 open. From 10:00 the day is Chop if the 09:30-09:59 range is under 1.0 x EM (checked 10:00-10:29), and from 10:30 if the 09:30-10:29 range is under 0.8 x EM. If EM cannot be computed the old fixed 0.6% / 1.0% limits are used. On a Chop day a new entry needs a break-and-hold: the last completed M1 close beyond the prior 60 bars' high (call) or low (put). Trend days are never touched. The old fixed-limit tag keeps running beside it as a log-only shadow.
+   - **chop-to-trend upgrade:** a Chop day becomes Trend once the session range is at least 1.6 x EM (1.0% of price when EM is missing), or SPY holds one side of VWAP for 60 bars with a 0.5% move from the open.
    - **counter-trend guard:** on a Trend day a fade needs a true day-low (put) or day-high (call) break, or SPY on the right side of VWAP.
    - **chase filter:** no new entry if SPY already moved at least 2.0 points in the trade's direction over the last 15 completed M1 bars, unless it already pulled back at least 0.5 point off that extreme.
    - **breakout stand-down:** the stretched and RSI-extreme vetoes stand aside on a true new session high (call) or low (put) with momentum.
@@ -77,7 +77,7 @@ A free local watcher checks every SPY tick (about 5 per second). The AI is only 
 | **Broker emergency stop** | A Webull STOP_LOSS at **−50%** of the fill premium, placed after every fill. It stays at Webull even if the PC or trader stops, and is cancelled and confirmed before any V12 sell. | ON |
 | **Structure stop** | SPY crosses the AI stop level (CALL: mid ≤ stop; PUT: mid ≥ stop). | ON |
 | **Option trail 20/15** | Arms once the peak bid reaches **entry × 1.20**, then sells when the bid falls to **85% of the peak bid** (15% off the peak, not off the gain). Example: entry $2.00, peak $3.00 (+50%), sells at $2.55 (+27.5%). | ON |
-| **Profit lock 40/50** | Arms at **+40%** and sells after **half the peak gain** is given back. Example: entry $2.00, peak $3.00, sells at $2.50. | ON |
+| **Profit lock 40/35** | Arms at **+40%** and sells after **35% of the peak gain** is given back (was half until 2026-12-08). Example: entry $2.00, peak $3.00, sells at $2.65. | ON |
 | **AI reversal exit** | The local model is only asked when code sees a reversal: SPY pulled back **≥ 1.0 M1-ATR** off its best price since entry **and** either live SPY crossed M1 EMA9 against the trade or the last M1 bar closed beyond the prior bar against it. The model must then answer `EXIT`. | ON |
 | **Session exit** | Flatten **15 min before close** (3:45 PM normally), or if a position is somehow from a prior day. | ON |
 | Reversal exit (code-only, 1.25 ATR) | Built but off. | OFF |
@@ -101,6 +101,17 @@ Each writes `webull_v12_data\<name>-shadow-YYYY-MM-DD.jsonl`. None can place, ca
 - **SPY trail** (`spytrail`): after the +20% arm, sell on a 1.0-point SPY retrace (or the bid 25% off its peak).
 - **1-minute-close trail** (`closetrail`): the live 15% trail level, but only on the last option bid of a minute (or at once if the bid is 25% off its peak).
 - **Fill-fix shadow** (`fillfix`).
+- **Tight-range entry** (`tightrange`): from 12:00 ET, if the last 60 M1 bars' range is under 0.40% of price, a new entry would need a close beyond the prior 60-bar low (put) or high (call).
+- **GEX wall entry** (`gex`): gamma-exposure walls and flip level from public Cboe delayed SPY option data (one fetch about every 30 min, background thread, failures ignored), logged against live setups.
+- **Day-tag / old-tag** (`daytag`, `oldtag`): the EM day tag next to the old fixed-limit tag, with the dollar difference.
+- **Alternative trails** (`trail30`, `cheaptrail`): +30% arm / 15% giveback; entries under $1.50 use 30/25.
+- **Wall-bounce** (`wallbounce`): pretend trades off the 0DTE GEX walls.
+- **Fast day tag** (`fasttag`): re-checks the day tag every 5 minutes from 09:45 against how much of the expected move SPY has used, plus the premarket gap, and logs when it would have called Trend / stopped calling Chop sooner than the live tag.
+- **Chop reversal exemption** (`chopreversal`): for each chop-day block, logs whether a leg of at least 1.5 SPY points plus an M1 close back through VWAP would have let the entry through.
+- **Quality bar after 2 losses** (`qualitybar`): after two losing exits in 30 minutes, the next entry would need the last M1 close at least 0.20 beyond VWAP on the trade side. Logs only; it is not a cooldown or a cap.
+- **Re-entry check** (`reentry`): after a structure-stop or AI-reversal exit, the next same-side entry within 30 minutes would need SPY to clear the prior entry price.
+- **Buy quote age at transmit** (`quoteage`): logs the option quote age at the moment each buy is sent, and every buy skipped for a stale quote.
+- **Option flow log** (`option-flow-YYYY-MM-DD.jsonl`): at most one line per 30 s from option rows the desk already polls; feeds the EM day tag.
 - Scores: `python earlytrigger_shadow_summary.py [YYYY-MM-DD]` and `python review_shadows_summary.py [YYYY-MM-DD]`.
 
 ## 8. Known open question (not fixed in this version)

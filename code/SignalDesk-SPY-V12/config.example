@@ -67,7 +67,7 @@ v11_ai_limits.HELD_REVIEW_STALE_SECONDS = 150   # new entries pause if a held la
 #
 # ----------------------------- LOCAL RULES (v12_local_rules.py) ---------------------
 CHOP_GUARD_ENABLED = False ; CHOP_FAILED_BREAKS = 2
-PROFIT_LOCK_ENABLED = True ; PROFIT_LOCK_ACTIVATE = 0.40 ; PROFIT_LOCK_GIVEBACK = 0.50
+PROFIT_LOCK_ENABLED = True ; PROFIT_LOCK_ACTIVATE = 0.40 ; PROFIT_LOCK_GIVEBACK = 0.35   (40/35 since 2026-12-08; was 0.50)
 OPTION_TRAIL_ENABLED = True ; OPTION_TRAIL_ARM = 0.20 ; OPTION_TRAIL_GIVEBACK = 0.15
 AI_EXIT_MIN_HOLD_SECONDS = 0
 REVERSAL_EXIT_ENABLED = False ; REVERSAL_EXIT_ARM = 0.10 ; REVERSAL_EXIT_ATR = 1.25
@@ -81,6 +81,7 @@ DAY_LOCK_ENABLED = True ; DAY_LOCK_PERCENT = 7.0 ; DAY_LOCK_ENFORCE = False (pap
 #
 # ----------------------------- ENTRY QUALITY (live; v12_local_rules.py, v12_local_ai.py) -----
 CHOP_DAY_BREAK_ENABLED = True ; CHOP_DAY_OR30_PCT = 0.6 ; CHOP_DAY_H60_PCT = 1.0 ; CHOP_DAY_BREAK_BARS = 60
+DAYTAG_EM_LIVE = True ; DAYTAG_EM_A = 1.0 ; DAYTAG_EM_B = 0.8 ; DAYTAG_EM_U = 1.6   (chop/trend tag scales to the expected move; old 0.6% / 1.0% rule runs as a log-only shadow; EM missing -> old rule)
 DAY_TREND_UPGRADE_ENABLED = True ; CHOP_DAY_SHADOW_UPGRADE_PCT = 1.2 (log only) ; DAY_TREND_VWAP_HOLD_BARS = 60 ; DAY_TREND_VWAP_MOVE_PCT = 0.5
 COUNTER_TREND_GUARD_ENABLED = True
 CHASE15_FILTER_ENABLED = True ; CHASE15_POINTS = 2.0 ; CHASE15_BARS = 15 ; CHASE15_PULLBACK_EXEMPT_ENABLED = True ; CHASE15_PULLBACK_POINTS = 0.5
@@ -117,6 +118,8 @@ SHADOW_TREND_STOP_ENABLED = True ; SHADOW_TREND_STOP_BUFFER_PTS = 0.5
 SHADOW_QUIET_TAPE_ENABLED = True ; SHADOW_QUIET_TAPE_PCT = 0.6
 SHADOW_SPY_TRAIL_ENABLED = True ; SHADOW_SPY_TRAIL_PTS = 1.0 ; SHADOW_SPY_TRAIL_BACKSTOP = 0.25
 SHADOW_CLOSE_TRAIL_ENABLED = True ; SHADOW_CLOSE_TRAIL_FLOOR = 0.25
+SHADOW_TIGHT_RANGE_ENABLED = True ; SHADOW_TIGHT_RANGE_START_MIN = 720 ; SHADOW_TIGHT_RANGE_PCT = 0.40 ; SHADOW_TIGHT_RANGE_BARS = 60   (v12_tightrange_shadow.py)
+v12_gex_shadow.py (Cboe public delayed SPY options, refresh 1800 s) ; v12_option_flow_log.py (<= 1 line / 30 s) ; v12_daytag_shadow.py (daytag + oldtag) ; v12_alttrail_shadow.py (trail30 +30/15, cheaptrail <$1.50: 30/25) ; v12_wallbounce_shadow.py
 FILL_FIX_SHADOW_ENABLED = True ; LIVE_REACHABLE = False (every shadow module: no order, AI or decision path)
 #
 # ----------------------------- STREAM ------------------------------------------------

@@ -265,6 +265,18 @@ def main(dry_run=False, seconds=0):
         except Exception: pass
         try: early_trigger.observe(row)   # V12.9 earlier-trigger shadow tap (log only): notes when the live AI was asked
         except Exception: pass
+        try: tight_range.observe(row)   # 2026-12-07 afternoon tight-range entry shadow tap (log only, never blocks)
+        except Exception: pass
+        try: gex_shadow.observe(row)   # 2026-12-08 GEX wall entry shadow tap (log only, never blocks)
+        except Exception: pass
+        try: day_tag.observe(row)   # 2026-12-08 expected-move day tag shadow tap (log only, never changes the live tag)
+        except Exception: pass
+        try: alt_trail.observe(row)   # 2026-12-08 evening trail30 / cheaptrail exit shadows tap (log only)
+        except Exception: pass
+        try: fast_tag.observe(row)   # 2026-12-08 evening fast day tag shadow tap (log only, never changes the live tag)
+        except Exception: pass
+        try: entryq.observe(row)   # 2026-12-09 evening entry-quality shadows tap (chop reversal exemption, quality bar, re-entry check, quote age; log only, never blocks)
+        except Exception: pass
     gateway = Gateway(client(), secrets=(key, secret))
     gateway.dry_run = dry_run
 
@@ -272,6 +284,8 @@ def main(dry_run=False, seconds=0):
         with LOCK:
             if command.get('kind') == 'buy' and command['op'] in ('place', 'replace'):
                 engine.s['storage_health'] = storage_inspect(DATA)
+            try: entryq.probe_transmit(command, time.time(), market)   # 2026-12-09 log-only quote-age probe at the actual transmit (reads only; no I/O here)
+            except Exception: pass
             validate_transmission(engine, command, time.time(), market['spy'], market['options'])
     broker_worker = Worker(gateway, stop, before_send=before_send, wake=engine_wake)
     engine = Engine(state, record_event, worker=broker_worker)
@@ -286,6 +300,34 @@ def main(dry_run=False, seconds=0):
         import v12_early_trigger_shadow; early_trigger = v12_early_trigger_shadow.EarlyTriggerShadow(str(ROOT), market=market, engine=engine)
     except Exception:
         early_trigger = None
+    try:   # 2026-12-07 afternoon tight-range entry SHADOW (log only; never blocks or changes a live entry)
+        import v12_tightrange_shadow; tight_range = v12_tightrange_shadow.TightRangeShadow(str(ROOT), market=market, engine=engine)
+    except Exception:
+        tight_range = None
+    try:   # 2026-12-08 GEX wall entry SHADOW (log only; Cboe open interest fetched in a background thread; never blocks or changes a live entry)
+        import v12_gex_shadow; gex_shadow = v12_gex_shadow.GexShadow(str(ROOT), market=market, engine=engine)
+    except Exception:
+        gex_shadow = None
+    try:   # 2026-12-08 expected-move day tag SHADOW (log only; reads option-flow log + bars in memory; never changes the live day tag/chop filter)
+        import v12_daytag_shadow; day_tag = v12_daytag_shadow.DayTagShadow(str(ROOT), market=market, engine=engine)
+    except Exception:
+        day_tag = None
+    try:   # 2026-12-08 evening alternative trail exit SHADOWS: trail30 (+30/15) and cheaptrail (entry < $1.50: 30/25); log only
+        import v12_alttrail_shadow; alt_trail = v12_alttrail_shadow.AltTrailShadows(str(ROOT), market=market, engine=engine)
+    except Exception:
+        alt_trail = None
+    try:   # 2026-12-08 evening wall-bounce entry SHADOW (pretend trades off the 0DTE GEX walls; log only)
+        import v12_wallbounce_shadow; wall_bounce = v12_wallbounce_shadow.WallBounceShadow(str(ROOT), market=market, engine=engine, gex=gex_shadow)
+    except Exception:
+        wall_bounce = None
+    try:   # 2026-12-08 evening FAST day tag SHADOW (5-minute EM-pace re-checks from 09:45 + premarket gap; log only)
+        import v12_fasttag_shadow; fast_tag = v12_fasttag_shadow.FastTagShadow(str(ROOT), market=market, engine=engine)
+    except Exception:
+        fast_tag = None
+    try:   # 2026-12-09 evening entry-quality SHADOWS (chop reversal exemption, quality bar, re-entry check, quote age at transmit; log only; never blocks, delays or changes an order)
+        import v12_entryq_shadow; entryq = v12_entryq_shadow.EntryQShadow(str(ROOT), market=market, engine=engine)
+    except Exception:
+        entryq = None
     engine.local_rules_active = True
     engine.scheduler.chop_skip_enabled = v12_local_rules.CHOP_GUARD_ENABLED
     engine.s['storage_health'] = storage_status
@@ -316,6 +358,11 @@ def main(dry_run=False, seconds=0):
                          'day_lock_enforce': v12_local_rules.DAY_LOCK_ENFORCE},
          'entry_filters': v12_local_rules.public_entry_filters(),   # live entry filters (chop-day, chase, fill-fix, ...)
          'review_shadows': v12_review_shadows.identity() if review else {'error': 'review shadows not started'},
+         'tightrange_shadow': v12_tightrange_shadow.identity() if tight_range else {'error': 'tight-range shadow not started'},
+         'gex_shadow': v12_gex_shadow.identity() if gex_shadow else {'error': 'gex shadow not started'},
+         'daytag_shadow': v12_daytag_shadow.identity() if day_tag else {'error': 'day tag shadow not started'},
+         'fasttag_shadow': v12_fasttag_shadow.identity() if fast_tag else {'error': 'fast day tag shadow not started'},
+         'entryq_shadow': v12_entryq_shadow.identity() if entryq else {'error': 'entry-quality shadows not started'},
          'source_sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest()[:16] for p in ROOT.glob('*.py')}})
 
     # ---------------- SPY data: push stream -> local bars ----------------
@@ -591,6 +638,10 @@ def main(dry_run=False, seconds=0):
             ','.join(symbols[:20]), 'US_OPTION'))
 
     import v12_option_watch; option_planner = v12_option_watch.Planner()  # V12.6 wide strike pricing
+    try:   # 2026-12-08 option flow LOG (log only; reuses the snapshot rows already polled, no extra API call)
+        import v12_option_flow_log; option_flow = v12_option_flow_log.OptionFlowLog(str(ROOT))
+    except Exception:
+        option_flow = None
     def option_poll():
         last_log = 0
         while not stop.is_set():
@@ -629,6 +680,8 @@ def main(dry_run=False, seconds=0):
                     polled_rows += rows(payload)
                     if stop.is_set():
                         break
+                try: option_flow.record(polled_rows, spot, time.time())   # 2026-12-08 option flow log (log only, <=1 line / 30 s)
+                except Exception: pass
                 held = set(positions + pending)
                 # compact: held/pending every poll, full set every 30 s
                 if polled_rows and (held or now - last_log >= 30):
@@ -798,6 +851,12 @@ def main(dry_run=False, seconds=0):
                 try: review.step(now)  # V12.10 review shadows (log only, never orders): v12_review_shadows.py
                 except Exception: pass
                 try: early_trigger.step(now)  # V12.9 earlier entry trigger shadow (log only; no AI call, never orders): v12_early_trigger_shadow.py
+                except Exception: pass
+                try: alt_trail.step(now)  # 2026-12-08 evening trail30 / cheaptrail exit shadows (log only)
+                except Exception: pass
+                try: wall_bounce.step(now)  # 2026-12-08 evening wall-bounce entry shadow (log only)
+                except Exception: pass
+                try: fast_tag.step(now)  # 2026-12-08 evening fast day tag shadow: 5-minute checks (log only)
                 except Exception: pass
                 if ai_worker and not ai_worker.active and time.monotonic() >= ai_worker.blocked_until:
                     if local_ai or (api_budget_view.get('available') and api_budget_view.get('requests', 0) < ai_config['max_daily_requests']):

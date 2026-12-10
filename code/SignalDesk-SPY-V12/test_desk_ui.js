@@ -253,7 +253,7 @@ vm.createContext(c);vm.runInContext(fs.readFileSync(root+'chart_v11.js','utf8'),
   // Static structure: segmented toggle defaults to Trades, Rules are clean V12 cards, no tables in Orders.
   const orders=html.slice(html.indexOf('id="panel-orders"'),html.indexOf('id="panel-rules"')),rules=html.slice(html.indexOf('id="panel-rules"'),html.indexOf('</main>'));
   assert(/data-order-tab="trades"/.test(html)&&/id="tab-trades"[^>]*aria-selected="true"/.test(html));assert(/id="orders-broker"[^>]*hidden/.test(html));assert(!orders.includes('<table'));
-  for(const t of ['qwen3:4b-instruct','$0 · cloud AI off','09:30 – 15:00 ET','15:45 ET','20/15 trailing stop','40/50 profit lock','−50%'])assert(rules.includes(t),t);
+  for(const t of ['qwen3:4b-instruct','$0 · cloud AI off','09:30 – 15:00 ET','15:45 ET','20/15 trailing stop','40/35 profit lock','−50%'])assert(rules.includes(t),t);assert(rules.includes('id="rule-lock-label"'));
   assert(!rules.includes('V11'));assert(!/no broker-held protective stop/i.test(html));assert(!rules.includes('<p>The model'));assert(rules.includes('class="kv"'));
 
  // Monthly P/L calendar: real weekdays for Nov 2026 and Dec 2026, Today uses live day P/L.
@@ -375,5 +375,18 @@ vm.createContext(c);vm.runInContext(fs.readFileSync(root+'chart_v11.js','utf8'),
   assert(calls.slice(before).some(a=>a[0]==='clip'),'MA line clipped to price pane');
   sc.clientWidth=390;sc._sdView=null;pc.clientWidth=390;
  }
- console.log('PASS: desktop/mobile DOM, 6 ranges, hover/touch handler, exact balances, bounded smooth curve, escaping, tabs, stale/disconnected health and AI states, no simulated cash display, thinking box, trail math, no API budget, P/L daily closes, modes, round ticks, no V11 footer clutter, simplified Orders (summary strip, collapsed trade rows, Trades/Broker toggle, quiet flat/working states, escaping), clean Rules cards, overview hero + health, Webull-only P/L headlines (no competing gross Realized), clean VWAP pill and short AI badge, monthly P/L calendar weekday placement, quote no-blank/no -100%, AI-down banner, fixed bar spacing, extended hours, 200-MA clip.');
+ { // 2026-12-08: Rules lock label follows exit_rules; AI card shows 'Blocked by chop filter' when the chop filter refused an ENTER
+  const ex={};const $=k=>ex[k]||(ex[k]={textContent:'',innerHTML:''});
+  const src=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const grab=name=>{const i=src.indexOf('function '+name+'(');let d=0,j=src.indexOf('{',i);for(let k=j;k<src.length;k++){if(src[k]==='{')d++;else if(src[k]==='}'){d--;if(!d)return src.slice(i,k+1);}}};
+  const f=new Function('$','esc',grab('exitRules')+grab('renderExitRuleLabels')+grab('chopRefusal')+';return {renderExitRuleLabels,chopRefusal};')($,x=>String(x));
+  f.renderExitRuleLabels({exit_rules:{option_trail_arm:0.2,option_trail_giveback:0.15,profit_lock_activate:0.4,profit_lock_giveback:0.35}});
+  assert.equal(ex['rule-lock-label'].textContent,'40/35 profit lock');assert(ex['rule-lock-text'].textContent.includes('35% of the peak gain'));
+  const nowS=1796751000;
+  assert(f.chopRefusal({ai:{last_response:nowS-5,lane_outcomes:{'0DTE':{event:'ai_action_rejected',time:nowS-3,reason:'Chop-day break filter: chop day'}}}},nowS*1000));
+  assert(!f.chopRefusal({ai:{last_response:nowS-1,lane_outcomes:{'0DTE':{event:'ai_action_rejected',time:nowS-30,reason:'Chop-day break filter: chop day'}}}},nowS*1000));
+  assert(!f.chopRefusal({ai:{last_response:nowS-5,lane_outcomes:{'0DTE':{event:'ai_action_rejected',time:nowS-3,reason:'Offered contract changed'}}}},nowS*1000));
+}
+  {const dtg={enabled:true,day_type:'trend',label:'Day: Normal',open_range_pct:0.579,limit_pct:0.472,tag_rule:'em',em_pct:0.59,call_level:724,put_level:720};c.renderDayTag({day_tag:dtg});assert(elements['day-tag'].innerHTML.includes('EM 0.59%'));assert(elements['day-tag'].innerHTML.includes('0.58% vs 0.47%'));assert(elements['day-tag'].innerHTML.includes('Day: Normal'));c.renderDayTag({day_tag:{...dtg,tag_rule:'old',em_pct:null,limit_pct:1.0}});assert(!elements['day-tag'].innerHTML.includes('EM '));assert(elements['day-tag'].innerHTML.includes('vs 1.0%'));c.renderDayTag({day_tag:{...dtg,tag_rule:'fallback_0.6pct',em_pct:null,limit_pct:0.6}});assert(!elements['day-tag'].innerHTML.includes('EM '));}
+console.log('PASS: desktop/mobile DOM, 6 ranges, hover/touch handler, exact balances, bounded smooth curve, escaping, tabs, stale/disconnected health and AI states, no simulated cash display, thinking box, trail math, no API budget, P/L daily closes, modes, round ticks, no V11 footer clutter, simplified Orders (summary strip, collapsed trade rows, Trades/Broker toggle, quiet flat/working states, escaping), clean Rules cards, overview hero + health, Webull-only P/L headlines (no competing gross Realized), clean VWAP pill and short AI badge, monthly P/L calendar weekday placement, quote no-blank/no -100%, AI-down banner, fixed bar spacing, extended hours, 200-MA clip.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

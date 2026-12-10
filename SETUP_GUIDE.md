@@ -94,6 +94,10 @@ ollama list            :: must show qwen3:4b-instruct
 - The exact model tag matters. `v12_ai_provider.LOCAL_MODEL = 'qwen3:4b-instruct'`, and `ollama_ready()` checks that tag.
 - V12 talks to `http://127.0.0.1:11434` only. `Start-SPY-V12.cmd` runs `v12_ollama_warm.py` first, which starts Ollama hidden if needed (no window) and loads the model with `keep_alive 8h`. While running, the desk's Ollama guard checks it every 30 s and restarts it if it stops answering.
 - Turn OFF Ollama auto-update: Ollama tray icon > Settings > uncheck "Auto-download updates". A forced auto-update can kill Ollama right before the open.
+
+### Slow CPU-only PC: the 13-second AI timeout (built in since 2026-12-10)
+Since package 2026-12-10 the desk waits up to `OLLAMA_TIMEOUT = 13.0` seconds for each local AI reply (it was 11.0). Nothing to do: it is part of the package, so do not edit it. On a CPU-only PC where `qwen3:4b-instruct` takes about 9-13 s per reply, replies that used to be skipped at 11 s are now evaluated like any other reply. The model, prompt, entry rules and exits are untouched, the desk's own 15-second limit on reply age still applies, and a reply is still rejected if the chart or price moved too far while waiting. Entries that wait 11-13 s are a few seconds later than on a fast PC. The AI model is unchanged (`qwen3:4b-instruct`): no lighter model passed the check described in the changelog, so there is no new `ollama pull` step.
+If you applied the old manual 13.0 edit from the 2026-12-08 guide, the overlay simply replaces it with the same value.
 - About 2.5 GB download. On a 6 GB GPU it fits fully in VRAM. Close games and other GPU apps during market hours.
 
 ---
@@ -104,12 +108,12 @@ ollama list            :: must show qwen3:4b-instruct
 cd <INSTALL_DIR>\SignalDesk-SPY-V12
 .venv\Scripts\python.exe configure_account.py --last4 <WEBULL_ACCOUNT_LAST4> --owner <OWNER_NAME> --tailscale-name <PC_TAILSCALE_NAME>
 Save-Paper-Keys.cmd        :: paste the PAPER App Key, then App Secret (input is hidden). Writes .env
-.venv\Scripts\python.exe -m unittest test_v12 test_v12_local_bridge test_v12_local_only test_v12_option_watch test_v12_ollama_guard test_v11 test_v12_fixed_flags test_v12_hni36_fixes test_v12_hni38_39 test_v12_hni43_chase15 test_v12_hni45 test_v12_bar_early_wake test_v12_early_trigger_shadow test_v12_review_shadows test_earlytrigger_shadow_summary test_chop_block_pricing
+.venv\Scripts\python.exe -m unittest test_v12 test_v12_local_bridge test_v12_local_only test_v12_option_watch test_v12_ollama_guard test_v11 test_v12_fixed_flags test_v12_hni36_fixes test_v12_hni38_39 test_v12_hni43_chase15 test_v12_hni45 test_v12_bar_early_wake test_v12_early_trigger_shadow test_v12_review_shadows test_earlytrigger_shadow_summary test_chop_block_pricing test_v12_tightrange_shadow test_v12_gex_shadow test_v12_option_flow_log test_v12_wallbounce_shadow test_v12_alttrail_shadow test_v12_daytag_shadow test_v12_daytag_live test_v12_fasttag_shadow test_v12_entryq_shadow test_v12_gex_shadow test_v12_option_flow_log test_v12_wallbounce_shadow test_v12_alttrail_shadow test_v12_daytag_shadow test_v12_daytag_live
 ```
-- The test run should end with `OK` (315 tests with 1 skipped when this package was built, Dec 6). Also run `node test_desk_ui.js` if Node is installed; it should print PASS. Fix anything that fails before going further.
+- The test run should end with `OK` (417 tests with 1 skipped when this package was built, Dec 10). Also run `node test_desk_ui.js` if Node is installed; it should print PASS. Fix anything that fails before going further.
 - `.env` holds readable secrets. Never upload, email or commit it. `.env.example` shows the format.
 ### Updating an existing install (overlay) from an older package
-The robocopy overlay copies new and changed files but does **not** delete files that the new package no longer ships. After the overlay, delete exactly these five obsolete files from `<INSTALL_DIR>\SignalDesk-SPY-V12` (they belong to features that were removed; the new code does not use them):
+The robocopy overlay copies new and changed files but does **not** delete files that the new package no longer ships. No file has been removed since the 2026-12-06 package, so if 2026-12-06 is already installed there is nothing to delete. If you are updating from an older package (2026-11-26b or earlier), after the overlay delete exactly these five obsolete files from `<INSTALL_DIR>\SignalDesk-SPY-V12` (they belong to features that were removed; the new code does not use them):
 ```bat
 cd <INSTALL_DIR>\SignalDesk-SPY-V12
 del v12_chop_shadow.py v12_shadow.py chop_shadow_summary.py test_v12_chop_shadow.py test_v12_shadow.py

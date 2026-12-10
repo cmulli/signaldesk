@@ -69,7 +69,7 @@ class T(unittest.TestCase):
         self.assertEqual(rows[0]['stop_source'], 'proxy'); self.assertAlmostEqual(rows[0]['stop_spy_used'], 738.0 - C.PROXY_STOP_DIST)
 
     def test_rules_come_from_live_module(self):
-        self.assertEqual((LR.OPTION_TRAIL_ARM, LR.OPTION_TRAIL_GIVEBACK, LR.PROFIT_LOCK_ACTIVATE, LR.PROFIT_LOCK_GIVEBACK), (0.20, 0.15, 0.40, 0.50))
+        self.assertEqual((LR.OPTION_TRAIL_ARM, LR.OPTION_TRAIL_GIVEBACK, LR.PROFIT_LOCK_ACTIVATE, LR.PROFIT_LOCK_GIVEBACK), (0.20, 0.15, 0.40, 0.35))
 
 if __name__ == '__main__':
     unittest.main()

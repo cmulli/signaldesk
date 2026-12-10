@@ -61,7 +61,7 @@ CHOP_FAILED_BREAKS = 2
 
 PROFIT_LOCK_ENABLED = True   # 2026-11-17 12:15: re-enabled as trailing lock arm +40% / 50% giveback (replay best, 7 days)
 PROFIT_LOCK_ACTIVATE = 0.40
-PROFIT_LOCK_GIVEBACK = 0.50
+PROFIT_LOCK_GIVEBACK = 0.35   # 2026-12-07 5:01 PM ET go-live (the owner "Whatever you recommend"): lock still arms at +40%, now sells after a 35% giveback of the gain (was 50%). Replay Dec 2-7 +$25
 
 OPTION_TRAIL_ENABLED = True    # 2026-11-18 15:40: the owner's variant A, layered on top of the AI exits / structure stop / estop / profit lock
 OPTION_TRAIL_ARM = 0.20        # arms once the held option's peak bid has reached entry x 1.20
@@ -112,6 +112,19 @@ DAY_TREND_UPGRADE_ENABLED = True  # ON 2026-12-03 16:28 (the owner "You tell me"
                                   # Sticky for the day (a range never shrinks). False = old fixed-window tag.
 DAY_TREND_VWAP_HOLD_BARS = 60     # consecutive completed M1 closes on one side of session VWAP ...
 DAY_TREND_VWAP_MOVE_PCT = 0.5     # ... and |close - 09:30 open| >= this % of price in that direction
+# ---- 2026-12-08 expected-move (EM) day tag, LIVE (paper) with the owner's OK 6:33 PM ET ----------------------------------------
+# Whether the day is chop (and the chop->trend upgrade) now scales to today's expected move instead of the fixed 0.6% / 1.0%:
+#   EM = 0DTE ATM straddle mid (median 09:31-09:34 ET) as % of the 09:30 open, read from webull_v12_data/option-flow-DATE.jsonl.
+#   10:00-10:29  chop if the 09:30-09:59 range < DAYTAG_EM_A x EM      (old: < CHOP_DAY_OR30_PCT 0.6%)
+#   from 10:30   chop if the 09:30-10:29 range < DAYTAG_EM_B x EM      (old: < CHOP_DAY_H60_PCT 1.0%)
+#   upgrade to trend at session range >= DAYTAG_EM_U x EM (old: 1.0%) or the existing VWAP-hold upgrade. Before 10:00 = Pending, unchanged.
+#   EM can't be computed (no quotes) -> the old 0.6% / 1.0% rule is used and logged (tag_rule 'fallback_0.6pct').
+# The chop-day break-and-hold filter itself is unchanged. The OLD rule keeps running beside it as a log-only shadow
+# (oldtag-shadow-DATE.jsonl; score with review_shadows_summary.py). Replay Dec 2-8: about +$113 vs old.
+DAYTAG_EM_LIVE = True             # True = EM day tag decides chop/trend. False = the old 0.6% / 1.0% rule exactly as before (takes effect on next start).
+DAYTAG_EM_A = 1.0                 # 10:00-10:29 chop limit = A x EM
+DAYTAG_EM_B = 0.8                 # from 10:30 chop limit = B x EM
+DAYTAG_EM_U = 1.6                 # chop -> trend upgrade at session range >= U x EM
 COUNTER_TREND_GUARD_ENABLED = True  # LIVE (HNI-45): on a TREND day a fade (PUT on an up day / CALL on a down day) needs a TRUE
                                     # session low/high break or SPY on the fade's side of VWAP (VWAP lost). No cooldowns.
 FILL_FIX_LIVE_ENABLED = True      # LIVE (HNI-45): a transmitted entry order is not cancelled for 'decision expired' / 'chart
@@ -138,6 +151,14 @@ SHADOW_SPY_TRAIL_PTS = 1.0            # ... SPY points
 SHADOW_SPY_TRAIL_BACKSTOP = 0.25      # ... or the option bid 25% off its peak
 SHADOW_CLOSE_TRAIL_ENABLED = True     # closetrail: the live 15% trail level, but only on the last option bid of a minute ...
 SHADOW_CLOSE_TRAIL_FLOOR = 0.25       # ... or at once if the bid is 25% off its peak
+# ---- 2026-12-07 afternoon tight-range entry SHADOW (SIG-14 replay). LOG ONLY: v12_tightrange_shadow.py, never blocks a live entry.
+# From 12:00 ET, if the last 60 completed M1 bars' range < 0.40% of price, a new entry would need the last M1 close beyond the prior 60-bar low (PUT) / high (CALL).
+SHADOW_TIGHT_RANGE_ENABLED = True     # writes webull_v12_data/tightrange-shadow-YYYY-MM-DD.jsonl; score: python review_shadows_summary.py
+SHADOW_TIGHT_RANGE_START_MIN = 720    # 12:00 ET
+SHADOW_TIGHT_RANGE_PCT = 0.40         # percent of price (replay Dec 2-7: +$89)
+SHADOW_TIGHT_RANGE_BARS = 60
+SHADOW_FASTTAG_ENABLED = True         # LOG ONLY (2026-12-08 evening): fast day tag re-checked every 5 min from 09:45 vs EM pace + premarket gap; writes fasttag-shadow-YYYY-MM-DD.jsonl (v12_fasttag_shadow.py). Never changes the live tag/filter.
+SHADOW_ENTRYQ_ENABLED = True         # LOG ONLY (2026-12-09 evening): chop reversal exemption, (c) quality bar, (b1) re-entry check, quote age at transmit; writes chopreversal/qualitybar/reentry/quoteage-shadow-YYYY-MM-DD.jsonl (v12_entryq_shadow.py). Never blocks or changes an entry/exit/order.
 
 
 def public_exit_rules():
@@ -182,6 +203,7 @@ def public_entry_filters():
     """Entry filter switches for desk.json / release identity (the dashboard does not render this)."""
     return {'chop_day_break_enabled': CHOP_DAY_BREAK_ENABLED, 'chop_day_h60_pct': CHOP_DAY_H60_PCT,
             'chop_day_or30_pct': CHOP_DAY_OR30_PCT, 'chop_day_break_bars': CHOP_DAY_BREAK_BARS,
+            'daytag_em_live': DAYTAG_EM_LIVE, 'daytag_em_a': DAYTAG_EM_A, 'daytag_em_b': DAYTAG_EM_B, 'daytag_em_u': DAYTAG_EM_U,
             'chase15_filter_enabled': CHASE15_FILTER_ENABLED, 'chase15_points': CHASE15_POINTS, 'chase15_pullback_exempt_enabled': CHASE15_PULLBACK_EXEMPT_ENABLED, 'chase15_pullback_points': CHASE15_PULLBACK_POINTS,
             'fill_fix_shadow_enabled': FILL_FIX_SHADOW_ENABLED, 'fill_fix_live_enabled': FILL_FIX_LIVE_ENABLED,
             'day_trend_upgrade_enabled': DAY_TREND_UPGRADE_ENABLED, 'counter_trend_guard_enabled': COUNTER_TREND_GUARD_ENABLED,
@@ -189,7 +211,63 @@ def public_entry_filters():
             'daily_max_structure_stops': DAILY_MAX_STRUCTURE_STOPS}
 
 
-def trend_upgrade(rows, px=None):
+EM_PROVIDER = None     # test / replay hook: callable(day 'YYYY-MM-DD') -> {'em_pct','em_dollars',...} or None
+EM_DATA_DIR = None     # default: webull_v12_data next to this file
+_EM = {'day': None, 'em': None, 'next_try': 0.0, 'fb_logged': False}
+
+
+def _daytag_log(day, rec):
+    try:
+        import json, os, time
+        t = rec.get('time')
+        if EM_DATA_DIR is None and not (isinstance(t, (int, float)) and abs(time.time() - t) < 86400):
+            return   # replays / tests on historical bars must not write into the real data folder
+        d = EM_DATA_DIR or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'webull_v12_data')
+        with open(os.path.join(d, 'daytag-live-%s.jsonl' % day), 'a', encoding='utf-8') as f:
+            f.write(json.dumps(rec, default=str) + '\n')
+    except Exception:
+        pass
+
+
+def daytag_em(now):
+    """Today's expected move {'em_pct','em_dollars',...} or None. Cached for the day once found; while missing it re-reads the
+    option-flow log at most every 20 s (cheap: stops reading at 09:36). Never raises, never calls the network."""
+    try:
+        import json, os
+        from datetime import datetime
+        from v11_rules import ET
+        day = datetime.fromtimestamp(now, ET).date().isoformat(); m = datetime.fromtimestamp(now, ET); m = m.hour * 60 + m.minute
+        if _EM['day'] != day:
+            _EM.update(day=day, em=None, next_try=0.0, fb_logged=False)
+        if _EM['em'] is not None or m < 575 or now < _EM['next_try']:
+            return _EM['em']
+        _EM['next_try'] = now + 20.0
+        em = None
+        if EM_PROVIDER is not None:
+            em = EM_PROVIDER(day)
+        else:
+            import v12_daytag_shadow as dts
+            d = EM_DATA_DIR or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'webull_v12_data')
+            lines = []
+            with open(os.path.join(d, 'option-flow-%s.jsonl' % day), encoding='utf-8') as f:
+                for ln in f:
+                    try: r = json.loads(ln)
+                    except ValueError: continue
+                    t = r.get('time')
+                    if isinstance(t, (int, float)):
+                        x = datetime.fromtimestamp(t, ET)
+                        if x.hour * 60 + x.minute >= 576: break
+                    lines.append(r)
+            em = dts.expected_move(lines, day)
+        if isinstance(em, dict) and isinstance(em.get('em_pct'), (int, float)) and em['em_pct'] > 0:
+            _EM['em'] = em
+            _daytag_log(day, {'event': 'daytag_live_em', 'time': now, **em})
+    except Exception:
+        pass
+    return _EM['em']
+
+
+def trend_upgrade(rows, px=None, range_pct=None):
     """HNI-45 live chop->trend upgrade. rows = _chop_a_session rows (completed session M1 bars with 'vw').
     Returns None or {'reason', 'at' (bar ts), 'dir'}. Sticky by construction: scans the whole session, so once a
     condition was met earlier today it stays met. Pure; never raises."""
@@ -198,15 +276,17 @@ def trend_upgrade(rows, px=None):
             return None
         o = rows[0].get('open', rows[0]['close'])
         hi = lo = None; run_side = None; run = 0
+        rp = CHOP_DAY_H60_PCT if range_pct is None else range_pct
         for r in rows:
             hi = r['high'] if hi is None else max(hi, r['high']); lo = r['low'] if lo is None else min(lo, r['low'])
             c = r['close']
-            if 100.0 * (hi - lo) / c >= CHOP_DAY_H60_PCT - 1e-9:
+            if 100.0 * (hi - lo) / c >= rp - 1e-9:
                 d = 'up' if c >= (hi + lo) / 2 else 'down'
                 last = rows[-1]; vw = last.get('vw')
                 if isinstance(vw, (int, float)):
                     d = 'up' if last['close'] > vw else 'down'
-                return {'reason': 'session range %.2f%% >= %.1f%%' % (100.0 * (hi - lo) / c, CHOP_DAY_H60_PCT), 'at': r['ts'], 'dir': d}
+                return {'reason': ('session range %.2f%% >= %.1f%%' % (100.0 * (hi - lo) / c, rp)) if range_pct is None else
+                                  ('session range %.2f%% >= %.2f%% (%.1f x EM)' % (100.0 * (hi - lo) / c, rp, DAYTAG_EM_U)), 'at': r['ts'], 'dir': d}
             vw = r.get('vw')
             if not isinstance(vw, (int, float)):
                 run_side = None; run = 0; continue
@@ -236,12 +316,13 @@ def day_state_update(bars, now):
         ev = chop_day_break_eval('CALL', bars, None, now)
         day = datetime.fromtimestamp(now, ET).date().isoformat()
         new = {'day': day, 'day_type': ev.get('day_type'), 'trend_dir': ev.get('trend_dir'), 'upgraded': bool(ev.get('upgraded')),
-               'upgrade_reason': ev.get('upgrade_reason'), 'session_range_pct': ev.get('session_range_pct'), 'as_of': now}
+               'upgrade_reason': ev.get('upgrade_reason'), 'session_range_pct': ev.get('session_range_pct'), 'as_of': now,
+               'tag_rule': ev.get('tag_rule'), 'em_pct': ev.get('em_pct'), 'old_day_type': (ev.get('old_rule') or {}).get('day_type')}
         old = dict(_DAY_STATE)
         _DAY_STATE.clear(); _DAY_STATE.update(new)
         if old.get('day') != day or old.get('day_type') != new['day_type'] or old.get('trend_dir') != new['trend_dir']:
             return {'from': old.get('day_type') if old.get('day') == day else None, 'from_dir': old.get('trend_dir') if old.get('day') == day else None,
-                    **{k: new[k] for k in ('day_type', 'trend_dir', 'upgraded', 'upgrade_reason', 'session_range_pct')}}
+                    **{k: new[k] for k in ('day_type', 'trend_dir', 'upgraded', 'upgrade_reason', 'session_range_pct', 'tag_rule', 'em_pct', 'old_day_type')}}
     except Exception:
         return None
     return None
@@ -255,16 +336,22 @@ def day_state(now, max_age=120.0):
     return s
 
 
-def chop_day_break_eval(side, bars, spy, now):
+def chop_day_break_eval(side, bars, spy, now, _rule=None):
     """HNI-36 chop-day entry filter. Pure; always returns a dict; 'block' True = refuse the NEW entry.
     Day type: before 10:00 ET unknown (never blocks); 10:00-10:29 chop if the 09:30-09:59 range < CHOP_DAY_OR30_PCT % of
     price; from 10:30 chop if the 09:30-10:29 range < CHOP_DAY_H60_PCT %. On a chop day the entry must be a break-and-hold:
     the last completed M1 close beyond the high (CALL) / low (PUT) of the CHOP_DAY_BREAK_BARS bars before it.
     Trend days are never touched. Same math as /workspace/hni36/work/rules.py (chopblock). Fails open on bad data."""
-    out = {'enabled': CHOP_DAY_BREAK_ENABLED, 'block': False, 'would_block': False, 'side': side, 'day_type': 'unknown', 'why': ''}
+    out = {'enabled': CHOP_DAY_BREAK_ENABLED, 'block': False, 'would_block': False, 'side': side, 'day_type': 'unknown', 'why': '',
+           'tag_rule': 'old'}
     try:
         from datetime import datetime
         from v11_rules import ET
+        rule = _rule or ('em' if DAYTAG_EM_LIVE else 'old')   # _rule='old' is the log-only side-by-side shadow of the old 0.6% rule
+        em = daytag_em(now) if rule == 'em' else None
+        if rule == 'em':
+            if em: out.update(tag_rule='em', em_pct=em['em_pct'], em_dollars=em.get('em_dollars'))
+            else: out.update(tag_rule='fallback_0.6pct', em_fallback=True)
         if side not in ('CALL', 'PUT'):
             out['why'] = 'no side'; return out
         rows = _chop_a_session(bars, now)
@@ -277,9 +364,9 @@ def chop_day_break_eval(side, bars, spy, now):
             return (max(r['high'] for r in w) - min(r['low'] for r in w), len(w)) if w else (None, 0)
         px = rows[-1]['close']
         if m >= 630:
-            rng, n = _rng(570, 630); lim = CHOP_DAY_H60_PCT; basis = '09:30-10:29'
+            rng, n = _rng(570, 630); lim = DAYTAG_EM_B * em['em_pct'] if em else CHOP_DAY_H60_PCT; basis = '09:30-10:29'
         elif m >= 600:
-            rng, n = _rng(570, 600); lim = CHOP_DAY_OR30_PCT; basis = '09:30-09:59'
+            rng, n = _rng(570, 600); lim = DAYTAG_EM_A * em['em_pct'] if em else CHOP_DAY_OR30_PCT; basis = '09:30-09:59'
         else:
             out['why'] = 'before 10:00 ET (day type unknown)'; return out
         if rng is None or n < 10 or not px:
@@ -301,7 +388,7 @@ def chop_day_break_eval(side, bars, spy, now):
         except Exception:
             pass
         if chop and DAY_TREND_UPGRADE_ENABLED and m >= 600:
-            up = trend_upgrade(rows, px)
+            up = trend_upgrade(rows, px, DAYTAG_EM_U * em['em_pct'] if em else None)
             if up:
                 chop = False; hit = False
                 out.update(day_type='trend', upgraded=True, upgrade_reason=up['reason'], upgrade_at=up['at'], trend_dir=up['dir'])
@@ -309,6 +396,15 @@ def chop_day_break_eval(side, bars, spy, now):
             vw = rows[-1].get('vw')
             out['trend_dir'] = ('up' if px > vw else 'down') if isinstance(vw, (int, float)) else None
         out['would_block'] = hit; out['block'] = bool(hit and CHOP_DAY_BREAK_ENABLED)
+        if rule == 'em':   # side-by-side, log only: what the OLD 0.6% / 1.0% rule would have tagged / blocked on the same bars
+            try:
+                _o = chop_day_break_eval(side, bars, spy, now, _rule='old')
+                out['old_rule'] = {k: _o.get(k) for k in ('day_type', 'would_block', 'upgraded', 'upgrade_reason', 'open_range_pct', 'limit_pct', 'basis')}
+            except Exception:
+                pass
+            if not em and not _EM.get('fb_logged'):
+                _EM['fb_logged'] = True
+                _daytag_log(_EM.get('day') or '', {'event': 'daytag_live_fallback', 'time': now, 'note': 'EM unavailable: old 0.6% / 1.0% rule used'})
         out['why'] = ('chop day (%s range %.2f%% < %.1f%%) and last M1 close %.2f not beyond the %d-bar %s %.2f' %
                       (basis, pct, lim, last, len(prior), 'high' if sg > 0 else 'low', ext)) if hit else \
                      ('trend day (upgraded from chop: %s)' % out['upgrade_reason'] if out.get('upgraded') else
@@ -336,7 +432,8 @@ def chop_day_display(bars, now):
             out.update(day_type=ev['day_type'], label='Day: ' + lab,
                        open_range_pct=ev.get('open_range_pct'), limit_pct=ev.get('limit_pct'), basis=ev.get('basis'),
                        shadow_upgrade_trend=bool(ev.get('shadow_upgrade_trend')), session_range_pct=ev.get('session_range_pct'),
-                       upgraded=bool(ev.get('upgraded')), upgrade_reason=ev.get('upgrade_reason'), trend_dir=ev.get('trend_dir'))
+                       upgraded=bool(ev.get('upgraded')), upgrade_reason=ev.get('upgrade_reason'), trend_dir=ev.get('trend_dir'),
+                       tag_rule=ev.get('tag_rule'), em_pct=ev.get('em_pct'))
     except Exception as exc:
         out['error'] = type(exc).__name__
     return out
@@ -748,6 +845,10 @@ lock(sys.modules[__name__], {
     'SHADOW_QUIET_TAPE_ENABLED': True,
     'SHADOW_SPY_TRAIL_ENABLED': True,
     'SHADOW_CLOSE_TRAIL_ENABLED': True,
+    'SHADOW_TIGHT_RANGE_ENABLED': True,
     'CHASE15_FILTER_ENABLED': True,
     'CHASE15_PULLBACK_EXEMPT_ENABLED': True,
+    'DAYTAG_EM_LIVE': True,
+    'SHADOW_FASTTAG_ENABLED': True,
+    'SHADOW_ENTRYQ_ENABLED': True,
 })
