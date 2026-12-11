@@ -142,9 +142,9 @@ SHADOW_EARLY_FOLLOW_SECONDS = 180.0   # how long each shadow trigger is followed
 SHADOW_EARLY_COOLDOWN_SECONDS = 180.0 # per side and size, like the live BURST_COOLDOWN
 # ---- 2026-12-06 review shadows (the owner OK 4:10 PM ET). LOG ONLY: v12_review_shadows.py, never changes an entry, exit, order or trigger.
 # Each writes webull_v12_data/<name>-shadow-YYYY-MM-DD.jsonl; score with: python review_shadows_summary.py [YYYY-MM-DD]. False = off (next start).
-SHADOW_TREND_STOP_ENABLED = True      # trendstop: with-trend trades on a TREND day get the SPY structure stop this much further away
+SHADOW_TREND_STOP_ENABLED = False     # trendstop: with-trend trades on a TREND day get the SPY structure stop this much further away
 SHADOW_TREND_STOP_BUFFER_PTS = 0.5    # SPY points
-SHADOW_QUIET_TAPE_ENABLED = True      # quiettape: no new entries while today's range since 09:30 is under this % of price
+SHADOW_QUIET_TAPE_ENABLED = False     # quiettape: no new entries while today's range since 09:30 is under this % of price
 SHADOW_QUIET_TAPE_PCT = 0.6           # percent
 SHADOW_SPY_TRAIL_ENABLED = True       # spytrail: after the +20% arm, sell on this SPY retrace from the best SPY since arming ...
 SHADOW_SPY_TRAIL_PTS = 1.0            # ... SPY points
@@ -841,8 +841,8 @@ lock(sys.modules[__name__], {
     'FILL_FIX_LIVE_ENABLED': True,
     'FILL_FIX_SHADOW_ENABLED': True,
     'SHADOW_EARLY_TRIGGER_ENABLED': True,
-    'SHADOW_TREND_STOP_ENABLED': True,
-    'SHADOW_QUIET_TAPE_ENABLED': True,
+    'SHADOW_TREND_STOP_ENABLED': False,
+    'SHADOW_QUIET_TAPE_ENABLED': False,
     'SHADOW_SPY_TRAIL_ENABLED': True,
     'SHADOW_CLOSE_TRAIL_ENABLED': True,
     'SHADOW_TIGHT_RANGE_ENABLED': True,

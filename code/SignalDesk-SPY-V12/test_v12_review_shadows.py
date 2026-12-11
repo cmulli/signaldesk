@@ -1,6 +1,7 @@
 """2026-12-06 review shadows (v12_review_shadows.py): trend-day wider stop, quiet-tape check, SPY 1.0-pt trail, 1-min close trail.
 All LOG ONLY. These tests pin the scoring math, the log-only contract and the trader wiring."""
 import ast, datetime as dt, glob, json, os, re, tempfile, unittest
+from unittest import mock
 from pathlib import Path
 import v12_review_shadows as R
 import v12_local_rules as LR
@@ -55,7 +56,9 @@ CALL = 'SPY261124C00101000'
 
 class Flags(unittest.TestCase):
     def test_flags_on_and_log_only(self):
-        for f in ('SHADOW_TREND_STOP_ENABLED', 'SHADOW_QUIET_TAPE_ENABLED', 'SHADOW_SPY_TRAIL_ENABLED', 'SHADOW_CLOSE_TRAIL_ENABLED'):
+        for f in ('SHADOW_TREND_STOP_ENABLED', 'SHADOW_QUIET_TAPE_ENABLED'):
+            self.assertIs(getattr(LR, f), False, f)
+        for f in ('SHADOW_SPY_TRAIL_ENABLED', 'SHADOW_CLOSE_TRAIL_ENABLED'):
             self.assertIs(getattr(LR, f), True, f)
         self.assertEqual((LR.SHADOW_TREND_STOP_BUFFER_PTS, LR.SHADOW_QUIET_TAPE_PCT, LR.SHADOW_SPY_TRAIL_PTS, LR.SHADOW_SPY_TRAIL_BACKSTOP,
                           LR.SHADOW_CLOSE_TRAIL_FLOOR), (0.5, 0.6, 1.0, 0.25, 0.25))
@@ -75,6 +78,11 @@ class Flags(unittest.TestCase):
 
 
 class TrendStop(unittest.TestCase):
+    def setUp(self):
+        x = mock.patch.object(LR, 'SHADOW_TREND_STOP_ENABLED', True); x.start(); self.addCleanup(x.stop)
+        dict.__setitem__(LR._SHIPPED, 'SHADOW_TREND_STOP_ENABLED', True)  # lock ignores setattr
+        self.addCleanup(lambda: dict.__setitem__(LR._SHIPPED, 'SHADOW_TREND_STOP_ENABLED', False))
+
     def test_with_trend_structure_stop_keeps_holding_with_wider_stop(self):
         fx = Fx(TREND_UP, at(10, 10, 6)); fx.spy(101.2); fx.quote(CALL, 2.00)
         fx.buy(CALL, 'CALL', 2.00, 101.00)
@@ -108,6 +116,11 @@ class TrendStop(unittest.TestCase):
 
 
 class QuietTape(unittest.TestCase):
+    def setUp(self):
+        x = mock.patch.object(LR, 'SHADOW_QUIET_TAPE_ENABLED', True); x.start(); self.addCleanup(x.stop)
+        dict.__setitem__(LR._SHIPPED, 'SHADOW_QUIET_TAPE_ENABLED', True)  # lock ignores setattr
+        self.addCleanup(lambda: dict.__setitem__(LR._SHIPPED, 'SHADOW_QUIET_TAPE_ENABLED', False))
+
     def test_quiet_entry_would_block_and_scores_minus_real(self):
         fx = Fx(QUIET, at(10, 10, 6)); fx.spy(100.03)
         fx.buy(CALL, 'CALL', 2.0, 99.9)
