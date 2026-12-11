@@ -42,7 +42,7 @@ class Scheduling(unittest.TestCase):
         LR.AI_FLAT_MONITOR_ENABLED, LR.AI_REASK_AFTER_MISS_ENABLED = self._v123
 
     def test_flat_quiet_market_rarely_calls(self):
-        s = Scheduler(); t = at(15, 1, 10)  # after entry cutoff: only the 20-min fallback
+        s = Scheduler(); t = at(15, 1)  # after entry cutoff: only the 20-min fallback
         self.assertIn('Quiet', s.flat_reason(t, spy(700, t), {}, None, None))
         s.mark_call(t, spy(700, t), [], {}, 'Quiet')
         calls = 0
@@ -53,7 +53,7 @@ class Scheduling(unittest.TestCase):
 
     def test_quiet_open_only_safety_check(self):
         # V12.1: a flat, motionless market costs one safety check per FLAT_MIN_GAP (10 min), not one per minute.
-        s = Scheduler(); t = at(9, 31, 10); n = 0
+        s = Scheduler(); t = at(9, 31); n = 0
         for i in range(0, 1200):
             r = s.flat_reason(t + i, spy(700, t + i), {}, None, None)
             if r:
@@ -62,22 +62,22 @@ class Scheduling(unittest.TestCase):
         self.assertEqual(n, 2)
 
     def test_flat_safety_check_through_entry_window(self):
-        s = Scheduler(); t = at(11, 0, 10); n = 0
+        s = Scheduler(); t = at(11, 0); n = 0
         for i in range(0, 1200):
             r = s.flat_reason(t + i, spy(700, t + i), {}, None, None)
             if r:
                 self.assertIn('safety check', r.lower())
                 n += 1; s.mark_call(t + i, spy(700, t + i), [], {}, r)
         self.assertEqual(n, 2)
-        s2 = Scheduler(); t2 = at(14, 59, 10)
+        s2 = Scheduler(); t2 = at(14, 59)
         r = s2.flat_reason(t2, spy(700, t2), {}, None, None)
         self.assertIsNotNone(r); self.assertIn('safety check', r.lower())
         s2.mark_call(t2, spy(700, t2), [], {}, r)
-        self.assertIsNone(s2.flat_reason(at(15, 0, 10), spy(700, at(15, 0, 10)), {}, None, None))
-        self.assertIsNone(s2.flat_reason(at(15, 0, 10) + 60, spy(700, at(15, 0, 10) + 60), {}, None, None))
+        self.assertIsNone(s2.flat_reason(at(15, 0), spy(700, at(15, 0)), {}, None, None))
+        self.assertIsNone(s2.flat_reason(at(15, 0) + 60, spy(700, at(15, 0) + 60), {}, None, None))
 
     def test_near_vwap_and_cooldown(self):
-        s = Scheduler(); t = at(11, 0, 10); s.last_call = t - 100
+        s = Scheduler(); t = at(11, 0); s.last_call = t - 100
         r = s.flat_reason(t, spy(700.05, t), {}, 700.0, None)
         self.assertIn('VWAP', r); s.mark_call(t, spy(700.05, t), [], {}, r)
         self.assertIsNone(s.flat_reason(t + 30, spy(700.05, t + 30), {}, 700.0, None))  # min gap
@@ -87,14 +87,14 @@ class Scheduling(unittest.TestCase):
         self.assertIn('VWAP', r2)  # level cooldown (300 s) expired
 
     def test_vwap_cross(self):
-        s = Scheduler(); t = at(11, 0, 10); s.last_call = t - 100
+        s = Scheduler(); t = at(11, 0); s.last_call = t - 100
         s.flat_reason(t, spy(699.0, t), {}, 700.0, None)
         s.last_call = t
         r = s.flat_reason(t + 61, spy(701.0, t + 61), {}, 700.0, None)
         self.assertIn('VWAP_cross', r)
 
     def test_held_heartbeat_and_triggers(self):
-        s = Scheduler(); t = at(11, 0, 10)
+        s = Scheduler(); t = at(11, 0)
         p = [{'symbol': 'X', 'stop_spy': 690.0}]
         s.mark_call(t, spy(700, t), p, {'X': {'bid': 2.0}}, 'x')
         self.assertIsNone(s.held_reason(t + 10, spy(700, t + 10), p, {'X': {'bid': 2.0}}, {}))
@@ -397,11 +397,16 @@ class LocalRules(unittest.TestCase):
             self.assertEqual(LR.m1_failed_breaks(ctx), describe(ctx)['frames']['M1']['failed_breaks_last_11_vs_prior_5'])
 
     def test_chop_block(self):
-        self.assertFalse(LR.CHOP_GUARD_ENABLED)   # shipped off and fixed
+        self.assertFalse(LR.CHOP_GUARD_ENABLED)   # shipped OFF (not proven better on 2026-11-16)
         self.assertEqual(LR.chop_block({'frames': {'M1': {'bars': choppy_bars(at(10, 0))}}}), '')
-        LR.CHOP_GUARD_ENABLED = True
-        self.assertFalse(LR.CHOP_GUARD_ENABLED)
-        self.assertEqual(LR.chop_block({'frames': {'M1': {'bars': choppy_bars(at(10, 0))}}}), '')
+        old = LR.CHOP_GUARD_ENABLED
+        try:
+            LR.CHOP_GUARD_ENABLED = True
+            self.assertEqual(LR.chop_block({'frames': {'M1': {'bars': trend_bars(at(10, 0))}}}), '')
+            self.assertIn('chop guard', LR.chop_block({'frames': {'M1': {'bars': choppy_bars(at(10, 0))}}}))
+            self.assertEqual(LR.chop_block({}), '')
+        finally:
+            LR.CHOP_GUARD_ENABLED = old
 
     def test_chop_measure_ignores_yesterday(self):
         y = choppy_bars(at(15, 44, day='2026-11-13'), 16)
@@ -448,22 +453,26 @@ class LocalRulesInEngine(unittest.TestCase):
         return e, w, t, s, q, c, ev
 
     def setUp(self):
-        self._old = LR.CHOP_GUARD_ENABLED
+        self._old = LR.CHOP_GUARD_ENABLED; LR.CHOP_GUARD_ENABLED = True
 
     def tearDown(self):
-        pass
+        LR.CHOP_GUARD_ENABLED = self._old
 
-    def test_chop_guard_cannot_be_turned_on(self):
-        LR.CHOP_GUARD_ENABLED = True
-        self.assertFalse(LR.CHOP_GUARD_ENABLED)
+    def test_chop_guard_refuses_enter_only_when_active(self):
         e, w, t, s, q, c, ev = self._choppy_fixture()
         e.local_rules_active = True
-        submit(e, t, s, q, c)
-        self.assertIsNotNone(e.s['lanes']['0DTE']['pending'])
-        self.assertFalse(any('chop guard' in (x.get('reason') or '') for x in ev if x.get('event') == 'ai_action_rejected'))
+        p = e.make_packet(t, s, q, c); self.assertIsNotNone(p)
+        e.apply_decision({'snapshot_id': p['snapshot_id'], 'decision': decision(p)}, t + .1, s, q, c)
+        self.assertIsNone(e.s['lanes']['0DTE']['pending'])
+        rej = [x for x in ev if x.get('event') == 'ai_action_rejected']
+        self.assertTrue(rej and 'chop guard' in rej[-1]['reason'])
+        e2, w2, t2, s2, q2, c2, ev2 = self._choppy_fixture()   # inactive: V12.0 behavior
+        submit(e2, t2, s2, q2, c2)
+        self.assertIsNotNone(e2.s['lanes']['0DTE']['pending'])
 
     def test_profit_lock_latches_exit(self):
-        # Trail stays on (shipped). Use a path where the lock floor is hit first.
+        old = LR.OPTION_TRAIL_ENABLED; LR.OPTION_TRAIL_ENABLED = False   # lock in isolation (trail has its own tests)
+        self.addCleanup(setattr, LR, 'OPTION_TRAIL_ENABLED', old)
         e, w, t, s, q, c, ev = filled()
         e.local_rules_active = True
         p = e.s['lanes']['0DTE']['position']; sym = p['symbol']
@@ -489,7 +498,7 @@ class LocalRulesInEngine(unittest.TestCase):
 
 
 class OptionTrail(unittest.TestCase):
-    """V12.3 option trail (2026-11-18, the owner's variant A): arm +20%, sell 15% off the peak bid."""
+    """V12.3 option trail (2026-11-18, Cole's variant A): arm +20%, sell 15% off the peak bid."""
     def test_config(self):
         self.assertEqual((LR.OPTION_TRAIL_ENABLED, LR.OPTION_TRAIL_ARM, LR.OPTION_TRAIL_GIVEBACK), (True, 0.20, 0.15))
 
@@ -510,10 +519,13 @@ class OptionTrail(unittest.TestCase):
         self.assertEqual(LR.option_trail_reason(p, 3.41), '')
         self.assertIn('Trail +20/15', LR.option_trail_reason(p, 3.40))
 
-    def test_off_switch_is_ignored(self):
-        LR.OPTION_TRAIL_ENABLED = False
-        self.assertTrue(LR.OPTION_TRAIL_ENABLED)
-        self.assertIn('Trail +20/15', LR.option_trail_reason({'entry': 2.00, 'peak_bid': 3.00}, 2.00))
+    def test_off_switch(self):
+        old = LR.OPTION_TRAIL_ENABLED
+        try:
+            LR.OPTION_TRAIL_ENABLED = False
+            self.assertEqual(LR.option_trail_reason({'entry': 2.00, 'peak_bid': 3.00}, 2.00), '')
+        finally:
+            LR.OPTION_TRAIL_ENABLED = old
 
     def test_interplay_with_profit_lock(self):
         # peak +40%: lock floor 2.40 is above trail floor 2.38 -> the lock fires first
@@ -587,7 +599,7 @@ class ReversalExit(unittest.TestCase):
         return [{'ts': t0 + 60 * i, 'open': px, 'high': px + rng / 2, 'low': px - rng / 2, 'close': px} for i in range(n)]
 
     def test_off_by_default_and_tunables(self):
-        self.assertFalse(self._old[0])                      # ships OFF until the owner approves
+        self.assertFalse(self._old[0])                      # ships OFF until Cole approves
         self.assertEqual(self._old[1:], (0.10, 1.25))
         p = {'entry': 2.0, 'side': 'PUT', 'peak_bid': 2.6, 'rev_atr': .4, 'rev_best_spy': 700.0}
         self.assertEqual(LR.reversal_exit_reason(p, 705.0, 2.1), '')
@@ -604,40 +616,35 @@ class ReversalExit(unittest.TestCase):
 
     def test_put_math_arm_fire_and_handoff(self):
         LR.REVERSAL_EXIT_ENABLED = True
-        self.assertFalse(LR.REVERSAL_EXIT_ENABLED)
-        # Math is still unit-tested via the replay-only enabled= argument.
         bars = self._bars(1000); now = 1000 + 60 * 16
         p = {'entry': 2.80, 'side': 'PUT', 'peak_bid': 2.80}
         for mid in (729.85, 729.20, 728.58):
-            LR.reversal_track(p, mid, bars, now, enabled=True)
+            LR.reversal_track(p, mid, bars, now)
         self.assertAlmostEqual(p['rev_atr'], .40); self.assertEqual(p['rev_best_spy'], 728.58)
-        LR.reversal_track(p, 729.50, bars, now, enabled=True); self.assertEqual(p['rev_best_spy'], 728.58)   # a bounce never moves the best
+        LR.reversal_track(p, 729.50, bars, now); self.assertEqual(p['rev_best_spy'], 728.58)   # a bounce never moves the best
         p['peak_bid'] = 3.05                                            # +8.9%: not armed
-        self.assertEqual(LR.reversal_exit_reason(p, 729.50, 2.95, enabled=True), '')
+        self.assertEqual(LR.reversal_exit_reason(p, 729.50, 2.95), '')
         p['peak_bid'] = 3.43                                            # +22.5%: armed (today's 09:47 put)
-        self.assertEqual(LR.reversal_exit_reason(p, 729.07, 3.10, enabled=True), '')   # .49 < 1.25 x .40
-        r = LR.reversal_exit_reason(p, 729.08, 3.05, enabled=True)                     # .50 = 1.25 x .40: sell
+        self.assertEqual(LR.reversal_exit_reason(p, 729.07, 3.10), '')   # .49 < 1.25 x .40
+        r = LR.reversal_exit_reason(p, 729.08, 3.05)                     # .50 = 1.25 x .40: sell
         self.assertIn('Reversal exit', r); self.assertIn('bounced', r)
-        self.assertIn('Reversal exit', LR.reversal_exit_reason(p, 729.08, 2.70, enabled=True))   # fires even below entry once armed
+        self.assertIn('Reversal exit', LR.reversal_exit_reason(p, 729.08, 2.70))   # fires even below entry once armed
         p['peak_bid'] = 3.92                                            # +40%: profit lock armed, reversal stands down
-        self.assertEqual(LR.reversal_exit_reason(p, 730.50, 3.00, enabled=True), '')
-        self.assertEqual(LR.reversal_exit_reason({'entry': 2.8, 'side': 'PUT', 'peak_bid': 3.4}, 730, 3, enabled=True), '')  # nothing tracked yet
-        # Live path (no enabled=) stays off
-        self.assertEqual(LR.reversal_exit_reason(p, 729.08, 3.05), '')
+        self.assertEqual(LR.reversal_exit_reason(p, 730.50, 3.00), '')
+        self.assertEqual(LR.reversal_exit_reason({'entry': 2.8, 'side': 'PUT', 'peak_bid': 3.4}, 730, 3), '')  # nothing tracked yet
 
     def test_call_direction_and_no_atr(self):
         LR.REVERSAL_EXIT_ENABLED = True
-        self.assertFalse(LR.REVERSAL_EXIT_ENABLED)
         p = {'entry': 2.0, 'side': 'CALL', 'peak_bid': 2.5}
-        LR.reversal_track(p, 700.0, self._bars(1000), 1000 + 60 * 16, enabled=True)
-        LR.reversal_track(p, 701.0, [], 0, enabled=True)
+        LR.reversal_track(p, 700.0, self._bars(1000), 1000 + 60 * 16)
+        LR.reversal_track(p, 701.0, [], 0)
         self.assertEqual(p['rev_best_spy'], 701.0)
-        self.assertEqual(LR.reversal_exit_reason(p, 700.51, 2.2, enabled=True), '')
-        self.assertIn('fell', LR.reversal_exit_reason(p, 700.50, 2.2, enabled=True))
+        self.assertEqual(LR.reversal_exit_reason(p, 700.51, 2.2), '')
+        self.assertIn('fell', LR.reversal_exit_reason(p, 700.50, 2.2))
         q = {'entry': 2.0, 'side': 'CALL', 'peak_bid': 2.5}
-        LR.reversal_track(q, 700.0, [], 0, enabled=True)                  # no bars at entry: rule stays quiet
+        LR.reversal_track(q, 700.0, [], 0)                              # no bars at entry: rule stays quiet
         self.assertEqual(q['rev_atr'], 0.0)
-        self.assertEqual(LR.reversal_exit_reason(q, 690.0, 2.2, enabled=True), '')
+        self.assertEqual(LR.reversal_exit_reason(q, 690.0, 2.2), '')
 
     def _run(self, enabled, active=True):
         LR.REVERSAL_EXIT_ENABLED = enabled
@@ -655,11 +662,12 @@ class ReversalExit(unittest.TestCase):
         step(t + 8, 771.10, 2.10)                                            # .50 pullback; AI stop 770.735 not hit
         return p, ev
 
-    def test_engine_does_not_sell_on_reversal(self):
-        # Live flag is frozen off; assignment cannot enable it.
+    def test_engine_sells_on_reversal_when_enabled(self):
         p, ev = self._run(True)
-        self.assertFalse(p.get('exit_reason'))
-        self.assertFalse(any('Reversal exit' in (x.get('reason') or '') for x in ev))
+        self.assertIn('Reversal exit', p.get('exit_reason', ''))
+        self.assertTrue(any(x.get('event') == 'exit_trigger' and 'Reversal exit' in x.get('reason', '') for x in ev))
+
+    def test_engine_unchanged_when_off_or_bare(self):
         p, _ = self._run(False); self.assertFalse(p.get('exit_reason'))
         p, _ = self._run(True, active=False); self.assertFalse(p.get('exit_reason'))
 
@@ -685,7 +693,7 @@ class AIExitEvidence(unittest.TestCase):
     """V12.2 AI-decided exits (2026-11-18): the AI sees the move fading and decides; nothing here sells."""
     def setUp(self):
         self._old = (LR.AI_EXIT_EVIDENCE_ENABLED, LR.AI_FAST_REVIEWS_ENABLED, LR.AI_FAST_HEARTBEAT_SECONDS, LR.AI_FAST_MIN_GAP_SECONDS)
-        # Flags are fixed at the shipped values (both on). Assignment in tests is ignored.
+        LR.AI_EXIT_EVIDENCE_ENABLED = LR.AI_FAST_REVIEWS_ENABLED = False   # tests start from OFF whatever the live file says
 
     def tearDown(self):
         LR.AI_EXIT_EVIDENCE_ENABLED, LR.AI_FAST_REVIEWS_ENABLED, LR.AI_FAST_HEARTBEAT_SECONDS, LR.AI_FAST_MIN_GAP_SECONDS = self._old
@@ -752,14 +760,19 @@ class AIExitEvidence(unittest.TestCase):
             return dict(s, ts=now, received=now), qq
         return e, t, p, at_, c
 
-    def test_packet_has_exit_evidence(self):
+    def test_packet_has_exit_evidence_only_when_enabled(self):
         e, t, p, at_, c = self._held()
-        LR.AI_EXIT_EVIDENCE_ENABLED = False
-        self.assertTrue(LR.AI_EXIT_EVIDENCE_ENABLED)
         s2, q2 = at_(t + 10, 2.30)
         e.manage_positions(t + 10, s2, q2, c, True, (s2['bid'] + s2['ask']) / 2, True, e.s['day'], 600)
-        self.assertIn('mx_best_spy', p)
+        self.assertNotIn('mx_best_spy', p)                                        # OFF: position untouched
         pk = e.make_packet(t + 10, s2, q2, c); self.assertIsNotNone(pk)
+        self.assertNotIn('exit_evidence', pk['lanes']['0DTE']['management_evidence'])
+        LR.AI_EXIT_EVIDENCE_ENABLED = True
+        e.pending_packet = None; e.scheduler.last_call = 0
+        s3, q3 = at_(t + 25, 2.30)
+        e.manage_positions(t + 25, s3, q3, c, True, (s3['bid'] + s3['ask']) / 2, True, e.s['day'], 600)
+        self.assertIn('mx_best_spy', p)
+        pk = e.make_packet(t + 25, s3, q3, c); self.assertIsNotNone(pk)
         x = pk['lanes']['0DTE']['management_evidence']['exit_evidence']
         self.assertIn('pullback_in_m1_atr', x); self.assertIn('owner_management_objective', x)
         self.assertNotIn('exit_evidence', pk['lanes']['NEXT']['management_evidence'])
@@ -768,25 +781,28 @@ class AIExitEvidence(unittest.TestCase):
         from v12_triggers import Scheduler
         t = at(11, 0); ctx = {'frames': {'M1': {'bars': trend_bars(t - 1200, 20, 700.0, 0.0)}}}
         pos = [{'symbol': 'X', 'entry': 2.0, 'side': 'CALL', 'stop_spy': 690.0, 'buy_id': 'b', 'time': t - 100}]
-        def reason(bid, gap):
-            LR.AI_FAST_REVIEWS_ENABLED = False   # ignored; shipped on
+        def reason(enabled, bid, gap):
+            LR.AI_FAST_REVIEWS_ENABLED = enabled
             s = Scheduler(); s.last_call = t; s.last_review_mid = 700.0; s.last_m5_ts = None
             return s.held_reason(t + gap, spy(700.0, t + gap), pos, {'X': {'bid': bid}}, ctx)
-        self.assertTrue(LR.AI_FAST_REVIEWS_ENABLED)
-        self.assertIn('10s', reason(2.5, 11))               # shipped on + in profit: 10 s heartbeat
-        self.assertIsNone(reason(2.5, 4))                   # never inside the 5 s minimum gap
-        self.assertIsNone(reason(1.9, 11))                  # losing: normal 15 s
-        self.assertIn('15s', reason(1.9, 15))
+        self.assertIsNone(reason(False, 2.5, 11))                 # OFF: 15 s heartbeat as before
+        self.assertIn('15s', reason(False, 2.5, 15))
+        self.assertIn('10s', reason(True, 2.5, 11))               # ON + in profit: 10 s heartbeat
+        self.assertIsNone(reason(True, 2.5, 4))                   # never inside the 5 s minimum gap
+        self.assertIsNone(reason(True, 1.9, 11))                  # ON but losing: normal 15 s
+        self.assertIn('15s', reason(True, 1.9, 15))
 
     def test_fast_momentum_wake_up(self):
         from v12_triggers import Scheduler
         t = at(11, 0); ctx = {'frames': {'M1': {'bars': trend_bars(t - 1200, 20, 700.0, 0.0), 'indicators': {'atr14': .40}}}}
         pos = [{'symbol': 'X', 'entry': 2.0, 'side': 'CALL', 'stop_spy': 690.0, 'buy_id': 'b', 'time': t - 100, 'mx_best_spy': 700.6}]
-        LR.AI_FAST_REVIEWS_ENABLED = False
-        self.assertTrue(LR.AI_FAST_REVIEWS_ENABLED)
+        LR.AI_FAST_REVIEWS_ENABLED = True
         s = Scheduler(); s.last_call = t; s.last_review_mid = 700.4; s.last_m5_ts = None
         r = s.held_reason(t + 6, spy(700.38, t + 6), pos, {'X': {'bid': 2.4}}, ctx)
         self.assertIn('Momentum turn', r)
+        LR.AI_FAST_REVIEWS_ENABLED = False
+        s = Scheduler(); s.last_call = t; s.last_review_mid = 700.4; s.last_m5_ts = None
+        self.assertIsNone(s.held_reason(t + 6, spy(700.38, t + 6), pos, {'X': {'bid': 2.4}}, ctx))
 
     def test_replay_tool_builds_packets(self):
         import ai_exit_replay as R
@@ -814,51 +830,55 @@ class FlatMonitor(unittest.TestCase):
     def _ask(self, s, t, ctx, px=700.0):
         return s.flat_reason(t, spy(px, t), ctx, None, None)
 
-    def test_monitor_cannot_be_turned_on(self):
-        ctx = {'frames': {'M1': {'bars': trend_bars(at(11, 0, 0) - 1200, 20, 700.0, 0.0)}}}
-        t0 = at(11, 0, 0)
+    def test_monitor_fixed_clock_aligned_off_minute(self):
+        ctx = {'frames': {'M1': {'bars': trend_bars(at(11, 0) - 1200, 20, 700.0, 0.0)}}}
+        t0 = at(11, 0)                                     # exact minute boundary
         s = Scheduler(); s.last_call = t0 - 30
-        self.assertNotIn('Constant', self._ask(s, t0 + 6, ctx) or '')
+        self.assertNotIn('Constant', self._ask(s, t0 + 6, ctx) or '')       # OFF: only 600 s safety check / triggers
         LR.AI_FLAT_MONITOR_ENABLED = True; LR.AI_FLAT_MONITOR_SECONDS = 20.0
-        self.assertFalse(LR.AI_FLAT_MONITOR_ENABLED)
         s = Scheduler(); s.last_call = t0 - 30
+        self.assertIsNone(self._ask(s, t0 + 1, ctx))      # :01 is not a slot start (slots at :05/:25/:45)
         fired = []
         for k in range(0, 120):
             t = t0 + k
             r = self._ask(s, t, ctx)
-            if r and 'Constant monitor' in (r or ''):
+            if r:
                 fired.append(k); s.mark_call(t, spy(700.0, t), [], {}, r)
-        self.assertEqual(fired, [])
+                self.assertIn('Constant monitor (every 20s)', r)
+        self.assertEqual(fired, [5, 25, 45, 65, 85, 105])
 
     def test_monitor_only_in_entry_window(self):
         LR.AI_FLAT_MONITOR_ENABLED = True
-        self.assertFalse(LR.AI_FLAT_MONITOR_ENABLED)
         ctx = {'frames': {'M1': {'bars': trend_bars(at(15, 30) - 1200, 20, 700.0, 0.0)}}}
         s = Scheduler(); s.last_call = at(15, 30) - 60
         self.assertIsNone(self._ask(s, at(15, 30) + 5, ctx))
 
-    def test_reask_cannot_be_turned_on(self):
+    def test_reask_after_missed_entry(self):
         ctx = {'frames': {'M1': {'bars': trend_bars(at(12, 0) - 1200, 20, 700.0, 0.0)}}}
         t = at(12, 0) + 30
         s = Scheduler(); s.last_call = t - 3
-        self.assertFalse(s.entry_missed(t, 'SPY left AI approved entry zone'))
+        self.assertFalse(s.entry_missed(t, 'SPY left AI approved entry zone'))   # OFF: nothing scheduled
         LR.AI_REASK_AFTER_MISS_ENABLED = True
-        self.assertFalse(LR.AI_REASK_AFTER_MISS_ENABLED)
-        self.assertFalse(s.entry_missed(t, 'SPY left AI approved entry zone'))
-        self.assertIsNone(self._ask(s, t + 5, ctx))
+        self.assertFalse(s.entry_missed(t, 'Pending order'))                     # unrelated reasons ignored
+        self.assertTrue(s.entry_missed(t, 'SPY left AI approved entry zone'))
+        self.assertIsNone(self._ask(s, t + 4, ctx))
+        r = self._ask(s, t + 5, ctx); self.assertIn('Re-ask after missed AI entry', r); s.mark_call(t + 5, spy(700.0, t + 5), [], {}, r)
+        self.assertIsNone(self._ask(s, t + 12, ctx))
+        r = self._ask(s, t + 20, ctx); self.assertIn('Re-ask', r); s.mark_call(t + 20, spy(700.0, t + 20), [], {}, r)
+        self.assertIsNone(self._ask(s, t + 130, ctx))                             # window over after 2 min
 
-    def test_engine_event_does_not_schedule_reask(self):
+    def test_engine_event_feeds_reask(self):
         LR.AI_REASK_AFTER_MISS_ENABLED = True
-        self.assertFalse(LR.AI_REASK_AFTER_MISS_ENABLED)
         import v11_ai_engine
         e = v11_ai_engine.Engine.__new__(v11_ai_engine.Engine)
         e.scheduler = Scheduler(); e.local_rules_active = True
+        called = []
+        e.scheduler.entry_missed = lambda now, reason: called.append(reason)
         try:
             v11_ai_engine.Engine.event(e, 'ai_action_rejected', 1.0, lane='0DTE', reason='Completed chart changed during inference')
         except Exception:
             pass
-        self.assertFalse(getattr(e.scheduler, 'reask_until', 0) or getattr(e.scheduler, '_reask_until', 0))
-        self.assertFalse(e.scheduler.entry_missed(1.0, 'Completed chart changed during inference'))
+        self.assertEqual(called, ['Completed chart changed during inference'])
 
 
 class Watcher(unittest.TestCase):
@@ -893,14 +913,19 @@ class Watcher(unittest.TestCase):
         r = s.flat_reason(t + 20, spy(699.80, t + 20), {'frames': {'M1': {'bars': bars2}}}, None, None)
         self.assertIn('M1_break_down', r)
 
-    def test_chop_skip_cannot_be_enabled(self):
+    def test_chop_skip_only_when_enabled(self):
         t = at(11, 0); ctx = {'frames': {'M1': {'bars': choppy_bars(t - 1200)}}}
-        LR.CHOP_GUARD_ENABLED = True
-        self.assertFalse(LR.CHOP_GUARD_ENABLED)
-        s = Scheduler(); s.chop_skip_enabled = True; s.last_call = t - 100
-        s.flat_reason(t, spy(700.0, t), ctx, None, None)
-        # Guard stays off, so the burst is not skipped
-        self.assertIn('momentum_up', s.flat_reason(t + 20, spy(702.0, t + 20), ctx, None, None))
+        old = LR.CHOP_GUARD_ENABLED; LR.CHOP_GUARD_ENABLED = True
+        try:
+            s = Scheduler(); s.chop_skip_enabled = True; s.last_call = t - 100
+            s.flat_reason(t, spy(700.0, t), ctx, None, None)
+            self.assertIsNone(s.flat_reason(t + 20, spy(702.0, t + 20), ctx, None, None))   # burst skipped in chop
+            self.assertIn('safety check', s.flat_reason(t + 700, spy(702.0, t + 700), ctx, None, None).lower())
+            s2 = Scheduler(); s2.last_call = t - 100   # trader leaves chop skip off unless the guard is on
+            s2.flat_reason(t, spy(700.0, t), ctx, None, None)
+            self.assertIn('momentum_up', s2.flat_reason(t + 20, spy(702.0, t + 20), ctx, None, None))
+        finally:
+            LR.CHOP_GUARD_ENABLED = old
 
 
 class WatchdogLaunch(unittest.TestCase):
@@ -972,8 +997,8 @@ class DailyLock(unittest.TestCase):
         s = self.state([(t, t + 60, 500.0)])
         self.assertEqual(LR.day_lock_block(s, t + 100), '')
         LR.DAY_LOCK_ENFORCE = True
-        self.assertFalse(LR.DAY_LOCK_ENFORCE)
-        self.assertEqual(LR.day_lock_block(s, t + 100), '')
+        self.assertIn('Daily profit lock', LR.day_lock_block(s, t + 100))
+        self.assertEqual(LR.day_lock_block(self.state([(t, t + 60, 10.0)]), t + 100), '')
 
     def _hit_fixture(self):
         e, w, t, s, q, c, ev = fixture()                            # start equity 3000 -> +7% = $210
@@ -997,14 +1022,14 @@ class DailyLock(unittest.TestCase):
         self.assertIn('WOULD HAVE HIT', e.s['status'])
         self.assertEqual(e.s['day_lock']['logged_day'], e.s['day'])
 
-    def test_enforce_cannot_be_turned_on(self):
+    def test_enforced_in_engine_refuses_new_entry(self):
         LR.DAY_LOCK_ENFORCE = True
-        self.assertFalse(LR.DAY_LOCK_ENFORCE)
         e, w, t, s, q, c, ev = self._hit_fixture()
         p = e.make_packet(t, s, q, c); self.assertIsNotNone(p)
         e.apply_decision({'snapshot_id': p['snapshot_id'], 'decision': decision(p)}, t + .1, s, q, c)
-        self.assertIsNotNone(e.s['lanes']['0DTE']['pending'])   # still shadow / log-only
-        self.assertFalse(any('Daily profit lock' in (x.get('reason') or '') for x in ev if x.get('event') == 'ai_action_rejected'))
+        self.assertIsNone(e.s['lanes']['0DTE']['pending'])
+        rej = [x for x in ev if x.get('event') == 'ai_action_rejected']
+        self.assertTrue(rej and 'Daily profit lock' in rej[-1]['reason'])
 
     def test_bare_engine_unaffected(self):
         e, w, t, s, q, c, ev = fixture()
@@ -1026,15 +1051,15 @@ class DailyLock(unittest.TestCase):
 
 
 
-# 2026-11-19 bar-settle delay is shipped on and fixed. Tests use times outside the
-# first 5 seconds of a minute except BarSettle, which starts at :00 on purpose.
+# 2026-11-19 bar-settle delay. Legacy fixtures above run at exact :00 seconds, so the
+# delay is forced OFF module-wide and switched ON only inside BarSettle.
 import v12_local_rules as _LR_settle
 _SETTLE_SAVED = []
 
 
 def setUpModule():
     _SETTLE_SAVED.append(_LR_settle.AI_BAR_SETTLE_DELAY_ENABLED)
-    # Shipped value is True and is fixed; tests use times outside the first 5 seconds.
+    _LR_settle.AI_BAR_SETTLE_DELAY_ENABLED = False
 
 
 def tearDownModule():
@@ -1058,18 +1083,17 @@ class BarSettle(unittest.TestCase):
         self.assertIn("'ai_bar_settle_delay': v12_local_rules.AI_BAR_SETTLE_DELAY_ENABLED", tr)
 
     def test_settle_window_boundaries(self):
-        t = at(9, 40, 0)
+        t = at(9, 40)
         for s_ in (0, 1, 3, 4.9):
             self.assertTrue(T.bar_settling(t + s_))
         for s_ in (5, 6, 30, 59.9):
             self.assertFalse(T.bar_settling(t + s_))
         LR.AI_BAR_SETTLE_DELAY_ENABLED = False
-        self.assertTrue(LR.AI_BAR_SETTLE_DELAY_ENABLED)
-        self.assertTrue(T.bar_settling(t + 1))
+        self.assertFalse(T.bar_settling(t + 1))
 
     def test_m1_break_at_close_waits_until_05(self):
         # The 9:40:00 case: bar closes, M1 break latches, AI is asked at :05 (not :00) with the same trigger.
-        t = at(9, 40, 0); s = Scheduler(); s.last_call = t - 100
+        t = at(9, 40); s = Scheduler(); s.last_call = t - 100
         bars = trend_bars(t - 1200, 20, 700.0, 0.0)
         s.flat_reason(t - 10, spy(700.0, t - 10), {'frames': {'M1': {'bars': bars}}}, None, None)
         ctx = {'frames': {'M1': {'bars': bars + [m1(t, 700.0, 700.02, 699.70, 699.75)]}}}
@@ -1078,14 +1102,13 @@ class BarSettle(unittest.TestCase):
         r = s.flat_reason(t + 5, spy(699.80, t + 5), ctx, None, None)
         self.assertIsNotNone(r); self.assertIn('M1_break_down', r)
 
-    def test_flag_stays_on_assignment_ignored(self):
+    def test_flag_off_wakes_immediately(self):
         LR.AI_BAR_SETTLE_DELAY_ENABLED = False
-        self.assertTrue(LR.AI_BAR_SETTLE_DELAY_ENABLED)
-        t = at(9, 40, 0); s = Scheduler(); s.last_call = t - 100
+        t = at(9, 40); s = Scheduler(); s.last_call = t - 100
         bars = trend_bars(t - 1200, 20, 700.0, 0.0)
         s.flat_reason(t - 10, spy(700.0, t - 10), {'frames': {'M1': {'bars': bars}}}, None, None)
         ctx = {'frames': {'M1': {'bars': bars + [m1(t, 700.0, 700.02, 699.70, 699.75)]}}}
-        self.assertIsNone(s.flat_reason(t + 1, spy(699.80, t + 1), ctx, None, None))
+        self.assertIn('M1_break_down', s.flat_reason(t + 1, spy(699.80, t + 1), ctx, None, None))
 
     def test_held_reviews_not_delayed(self):
         t = at(9, 40); s = Scheduler(); s.last_call = t - 20
@@ -1145,11 +1168,11 @@ class ZoneTolerance(unittest.TestCase):
         e, p, row, rej, req, ev = self.run_enter('CALL', +.40)
         self.assertTrue(self.zone_rejected(rej), rej); self.assertFalse(req)
 
-    def test_flag_off_assignment_ignored_bare_engine_stays_strict(self):
+    def test_flag_off_is_old_strict_behavior(self):
         LR.ENTRY_ZONE_TOLERANCE_ENABLED = False
-        self.assertTrue(LR.ENTRY_ZONE_TOLERANCE_ENABLED)
         e, p, row, rej, req, ev = self.run_enter('PUT', -.10)
-        self.assertFalse(self.zone_rejected(rej), rej); self.assertTrue(req)
+        self.assertIn('Current price outside AI approved zone', rej); self.assertFalse(req)
+        LR.ENTRY_ZONE_TOLERANCE_ENABLED = True
         e, p, row, rej, req, ev = self.run_enter('PUT', -.10, active=False)  # bare engine keeps V12.0
         self.assertIn('Current price outside AI approved zone', rej); self.assertFalse(req)
         e, p, row, rej, req, ev = self.run_enter('PUT', 0.0, active=False)
@@ -1162,10 +1185,9 @@ class ZoneTolerance(unittest.TestCase):
         # inside tolerance with a valid stop accepts; live stop distance is computed from the live mid
         self.assertEqual(LR.entry_zone_reason('PUT', 699.75, 700.00, 700.20, 701.00), '')
         self.assertEqual(LR.entry_zone_reason('CALL', 700.45, 700.00, 700.20, 699.00), '')
-        # flag is fixed on: assignment is ignored and the favorable move still accepts
+        # flag off: strict
         LR.ENTRY_ZONE_TOLERANCE_ENABLED = False
-        self.assertTrue(LR.ENTRY_ZONE_TOLERANCE_ENABLED)
-        self.assertEqual(LR.entry_zone_reason('PUT', 699.75, 700.00, 700.20, 701.00), '')
+        self.assertEqual(LR.entry_zone_reason('PUT', 699.75, 700.00, 700.20, 701.00), 'Current price outside AI approved zone')
 
     def test_price_cap_follows_favorable_move_only(self):
         e, p, row, rej, req, ev = self.run_enter('PUT', -.25)

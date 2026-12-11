@@ -70,7 +70,7 @@ class Wiring(unittest.TestCase):
         for n in ast.walk(tree):
             if isinstance(n, ast.Import): mods |= {a.name for a in n.names}
             elif isinstance(n, ast.ImportFrom): mods.add(n.module)
-        self.assertTrue(mods <= {'sys', 'v12_fixed_flags', 'datetime', 'json', 'math', 'os', 're', 'threading', 'v11_rules', 'v12_local_rules'}, mods)
+        self.assertTrue(mods <= {'datetime', 'json', 'math', 'os', 're', 'threading', 'v11_rules', 'v12_local_rules'}, mods)
 
 
 if __name__ == '__main__':

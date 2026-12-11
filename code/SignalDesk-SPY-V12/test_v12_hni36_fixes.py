@@ -28,7 +28,7 @@ def chop_closes(n, base=700.0, amp=0.6):
 
 class ChopDayMath(unittest.TestCase):
     def test_flags_live_by_default(self):
-        self.assertTrue(LR.CHOP_DAY_BREAK_ENABLED); self.assertFalse(LR.DAILY_SAFETY_CAP_ENABLED)   # off per the owner
+        self.assertTrue(LR.CHOP_DAY_BREAK_ENABLED); self.assertFalse(LR.DAILY_SAFETY_CAP_ENABLED)   # off per Cole t1185u
         self.assertEqual((LR.CHOP_DAY_H60_PCT, LR.CHOP_DAY_OR30_PCT, LR.CHOP_DAY_BREAK_BARS), (1.0, 0.6, 60))
         self.assertEqual((LR.DAILY_LOSS_CAP_DOLLARS, LR.DAILY_MAX_STRUCTURE_STOPS), (250.0, 5))
         f = LR.public_entry_filters(); self.assertTrue(f['chop_day_break_enabled']); self.assertFalse(f['daily_safety_cap_enabled'])
@@ -61,12 +61,11 @@ class ChopDayMath(unittest.TestCase):
         ev = LR.chop_day_break_eval('CALL', b, None, now)
         self.assertEqual(ev['basis'], '09:30-09:59'); self.assertTrue(ev['block'])
 
-    def test_switch_cannot_be_turned_off(self):
+    def test_off_switch_logs_but_never_blocks(self):
         b = bars(chop_closes(90)); now = b[-1]['ts'] + 65
-        with mock.patch.object(LR, 'CHOP_DAY_BREAK_ENABLED', False):   # ignored: fixed on
+        with mock.patch.object(LR, 'CHOP_DAY_BREAK_ENABLED', False):
             ev = LR.chop_day_break_eval('CALL', b, None, now)
-        self.assertTrue(LR.CHOP_DAY_BREAK_ENABLED)
-        self.assertTrue(ev['would_block']); self.assertTrue(ev['block']); self.assertTrue(LR.chop_day_break_reason(ev))
+        self.assertTrue(ev['would_block']); self.assertFalse(ev['block']); self.assertEqual(LR.chop_day_break_reason(ev), '')
 
     def test_shadow_fields_never_change_block(self):
         b = bars(chop_closes(90)); now = b[-1]['ts'] + 65
@@ -88,14 +87,13 @@ def tr(h, m, gross, reason='AI structure stop invalidated', day=(2026, 12, 2)):
 
 class SafetyCap(unittest.TestCase):
     def setUp(self):
-        x = mock.patch.object(LR, 'DAILY_SAFETY_CAP_ENABLED', True); x.start(); self.addCleanup(x.stop)   # ignored: the cap is fixed off in paper
+        x = mock.patch.object(LR, 'DAILY_SAFETY_CAP_ENABLED', True); x.start(); self.addCleanup(x.stop)   # logic still tested while the flag is off
 
     def test_five_structure_losses_in_a_row(self):
         s = {'trades': [tr(10, i, -20) for i in range(4)]}
         self.assertEqual(LR.daily_safety_cap_block(s, ts(11, 0)), '')
         s['trades'].append(tr(10, 5, -20))
-        self.assertFalse(LR.DAILY_SAFETY_CAP_ENABLED)
-        self.assertEqual(LR.daily_safety_cap_block(s, ts(11, 0)), '')   # fixed off: never blocks
+        self.assertIn('5 losing structure stops', LR.daily_safety_cap_block(s, ts(11, 0)))
 
     def test_winner_resets_streak(self):
         s = {'trades': [tr(10, i, -10) for i in range(4)] + [tr(10, 5, 15, 'Trail +20/15')] + [tr(10, 6 + i, -10) for i in range(4)]}
@@ -103,7 +101,7 @@ class SafetyCap(unittest.TestCase):
 
     def test_loss_cap(self):
         s = {'trades': [tr(10, 0, -130, 'Trail'), tr(10, 5, -125, 'estop')]}
-        self.assertEqual(LR.daily_safety_cap_block(s, ts(11, 0)), '')   # fixed off: never blocks
+        self.assertIn('-$250', LR.daily_safety_cap_block(s, ts(11, 0)))
 
     def test_yesterday_ignored_and_off_switch(self):
         s = {'trades': [tr(10, i, -60, day=(2026, 12, 1)) for i in range(6)]}

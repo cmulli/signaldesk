@@ -1,4 +1,4 @@
-"""V12.6 option quote planner (2026-11-21, owner: "check 10 strikes out both ways").
+"""V12.6 option quote planner (2026-11-21, Cole: "check 10 strikes out both ways").
 
 Why: on Nov 20 the desk only priced the 4 strikes nearest SPY per (expiry, type). On the fast open every
 one of them cost more than the $3.00 entry ceiling, so 12 AI-approved entries found no contract.
@@ -99,9 +99,3 @@ class Planner:
         room = (-len(syms)) % BATCH if syms else BATCH
         syms += [s for s in _uniq(watched) if s not in syms][:room]
         return 'fast', batches(syms)
-
-import sys
-from v12_fixed_flags import lock
-lock(sys.modules[__name__], {
-    'WIDE_ENABLED': True,
-})

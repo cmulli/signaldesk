@@ -1,4 +1,4 @@
-"""V12.10 REVIEW SHADOWS (2026-12-06, the owner OK 4:10 PM ET: "If this is the best direction you think, that's fine").
+"""V12.10 REVIEW SHADOWS (2026-12-06, Cole OK 4:10 PM ET: "If this is the best direction you think, that's fine").
 LOG ONLY: nothing here asks the AI, places, cancels or changes an order, writes engine state, or changes a live entry,
 exit, trigger or filter. It never calls an API and never writes watch_quotes. It only reads the SPY quote, M1 bars and
 option quotes the desk already holds in memory, plus the desk's own 'buy' / 'sell' events, and appends rows to
@@ -328,9 +328,3 @@ def identity():
             'spytrail': c['spytrail'], 'spy_trail_pts': c['spy_pts'], 'spy_trail_backstop': c['spy_backstop'],
             'closetrail': c['closetrail'], 'close_trail_floor': c['close_floor'], 'live_reachable': LIVE_REACHABLE,
             'mode': 'shadow (log only; no AI call, no order, no quote request)'}
-
-import sys
-from v12_fixed_flags import lock
-lock(sys.modules[__name__], {
-    'LIVE_REACHABLE': False,
-})

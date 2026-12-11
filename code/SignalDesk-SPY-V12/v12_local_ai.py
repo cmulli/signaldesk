@@ -1,4 +1,4 @@
-"""V12 LOCAL AI decision bridge (2026-11-20, owner: free local AI only, no paid calls).
+"""V12 LOCAL AI decision bridge (2026-11-20, Cole: free local AI only, no paid calls).
 
 LocalWorker has the same interface as v11_ai_worker.Worker (submit/poll/close/active/
 blocked_until/held/transport_failures) but asks local Ollama (qwen3:4b-instruct) and
@@ -82,7 +82,7 @@ def tf_block(name, bars, nshow):
             + ",".join(f"{x:+.3f}" for x in mh[-4:]) + f"\n{name} bars (time O/H/L/C vol-vs-avg, oldest->newest): {rows}")
 
 SYSTEM = (
-"You are a fast SPY 0DTE options scalper watching the live chart for <OWNER_NAME>. Style: catch fast moves EARLY in either "
+"You are a fast SPY 0DTE options scalper watching the live chart for Cole. Style: catch fast moves EARLY in either "
 "direction and get out when they stall. Best entries: a decisive break or reclaim of VWAP, the day high/low, or the "
 "opening range, or a sharp 1-minute momentum burst with rising volume, especially a reversal off VWAP or the day "
 "high/low confirmed on the 1-minute chart. Use the indicators (EMA9/EMA21, RSI, MACD histogram slope, ATR, volume). "
@@ -705,9 +705,3 @@ class LocalWorker:
         return result
     def close(self):
         self.active = None; self._q = None
-
-import sys
-from v12_fixed_flags import lock
-lock(sys.modules[__name__], {
-    'BREAKOUT_STANDDOWN': True,
-})

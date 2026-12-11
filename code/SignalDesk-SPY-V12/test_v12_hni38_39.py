@@ -55,9 +55,9 @@ class DayTag(unittest.TestCase):
         with mock.patch.object(LR, 'DAY_TREND_UPGRADE_ENABLED', True):
             t = LR.chop_day_display(b, b[-1]['ts'] + 65)
         self.assertEqual(t['label'], 'Day: Trend'); self.assertTrue(t['upgraded'])   # HNI-45: live upgrade (session range >= 1.0%)
-        with mock.patch.object(LR, 'DAY_TREND_UPGRADE_ENABLED', False):   # ignored: upgrade is fixed on
+        with mock.patch.object(LR, 'DAY_TREND_UPGRADE_ENABLED', False):
             t = LR.chop_day_display(b, b[-1]['ts'] + 65)
-        self.assertEqual(t['label'], 'Day: Trend'); self.assertTrue(t['upgraded'])
+        self.assertEqual(t['label'], 'Day: Chop'); self.assertTrue(t['shadow_upgrade_trend'])
 
     def test_fail_open_and_no_decision_change(self):
         self.assertEqual(LR.chop_day_display(None, 0)['label'], 'Day: Pending')
@@ -136,8 +136,6 @@ class FillFix(unittest.TestCase):
         FS._TRACKS.clear(); n0 = len(self.rows()); self.run_scenario([1.04] * 10); self.assertEqual(len(self.rows()), n0)    # write failure swallowed, no exception
 
     def test_live_order_path_untouched(self):
-        if not BK.exists():
-            self.skipTest('needs the source desk backup folder, which is not shipped')
         sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
         for f in ('v11_entries.py', 'v11_ai_limits.py', 'v11_execution.py', 'v12_ai_provider.py'):
             if (BK / f).exists():
@@ -147,7 +145,7 @@ class FillFix(unittest.TestCase):
         cur = (ROOT / 'v11_ai_engine.py').read_text(encoding='utf-8'); old = (BK / 'v11_ai_engine.py').read_text(encoding='utf-8')
         # HNI-45 (2026-12-03) deliberately changed the live entry path (fill fix, day-state hook), tested in test_v12_hni45.
         # The HNI-38/39 invariant is checked on HNI-45's own pre-change backup; HNI-45 may replace at most 2 old lines.
-        # 2026-12-06: the 4-line chop filter A hook was removed from apply_decision (the owner-approved); exclude those lines here.
+        # 2026-12-06: the 4-line chop filter A hook was removed from apply_decision (Cole-approved); exclude those lines here.
         bk45 = sorted((ROOT / 'backups').glob('hni45-*/v11_ai_engine.py'))
         if bk45:
             pre = bk45[0].read_text(encoding='utf-8')

@@ -259,9 +259,3 @@ def identity():
     return {'trail30': c['trail30'], 'trail30_rule': 'trail arms +30%, giveback 15%', 'cheaptrail': c['cheaptrail'],
             'cheaptrail_rule': 'entry < $1.50: trail 30/25', 'lock': '%d/%d' % (round(100 * c['lock_arm']), round(100 * c['lock_give'])),
             'live_reachable': LIVE_REACHABLE, 'mode': 'shadow (log only; no AI call, no order, no quote request)'}
-
-import sys
-from v12_fixed_flags import lock
-lock(sys.modules[__name__], {
-    'LIVE_REACHABLE': False,
-})

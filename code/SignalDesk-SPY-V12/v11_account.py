@@ -6,7 +6,7 @@ from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
 import math
 
 # V12 PAPER: the +5% flat-account daily profit lock (and its day-start equity
-# baseline requirement) is hard-coded off and cannot be turned on.
+# baseline requirement) is OFF. Set True to re-enable before any live use.
 DAILY_PROFIT_LOCK_ENABLED = False
 DAILY_PROFIT_LOCK_PERCENT = 5
 from v11_rules import ET
@@ -131,9 +131,3 @@ def manual_action(s,action,now):
         g['processed_actions'].append(action_id)
         g['processed_actions']=g['processed_actions'][-1000:]
     return refresh(s,now)
-
-import sys
-from v12_fixed_flags import lock
-lock(sys.modules[__name__], {
-    'DAILY_PROFIT_LOCK_ENABLED': False,
-})

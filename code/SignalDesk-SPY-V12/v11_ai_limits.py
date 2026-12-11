@@ -8,7 +8,7 @@ MANAGEMENT_APPLY_SECONDS = 17.0    # valid reply within 15 s; fresh option quote
 EVENT_REQUEST_SECONDS = 15.0
 FLAT_REQUEST_SECONDS = 60.0        # minimum gap between flat (entry-seeking) calls
 ENTRY_SEND_SECONDS = 3.0           # Maximum queue/quote wait after accepted ENTER.
-DAILY_DOLLARS = 0.0                # 2026-11-20: $0 - cloud AI off (owner); was 20.0
+DAILY_DOLLARS = 0.0                # 2026-11-20: $0 - cloud AI off (Cole); was 20.0
 MANAGEMENT_RESERVE_DOLLARS = 2.0
 HELD_REVIEW_STALE_SECONDS = 150.0  # new entries pause if a held lane has had no applied review this long
 

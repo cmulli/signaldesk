@@ -37,14 +37,14 @@ Full write-up: [Building with Grok Bot: SignalDesk and a Personal Ops Stack](htt
 
 ## What's in this repository
 
-This repo also has the sanitized SignalDesk V12 template from December 6, 2026 (paper only; live trading is locked in code):
+The code here is the SignalDesk V12 desk that runs on my own PC, as of December 10, 2026. Paper only. Live trading is locked in code.
 
-- `SETUP_GUIDE.md` — install on a fresh Windows PC, connect a Webull paper account, first run, and verification
+- `SETUP_GUIDE.md` — install on a Windows PC, connect a Webull paper account, first run, and verification
 - `STRATEGY.md` — the full strategy with the real parameter values
 - `OPERATIONS.md` — daily routines, monitoring prompts, rules, and the go-live bar
 - `CHANGELOG.md` and `VERSION` — what's in this build
-- `code/` — the desk source, plus `code/SignalDesk-SPY-V12/.env.example` and `code/SignalDesk-SPY-V12/config.example`
+- `code/SignalDesk-SPY-V12/` — the desk source
 
-A zip of this same build is attached to the [v12 release](https://github.com/cmulli/signaldesk/releases/tag/v12). SHA256: `61efe62665adc859dab5443d3133982a3490073b8eac2de8b59edc4fea3eb521`.
+Release: [v12-2026-12-10](https://github.com/cmulli/signaldesk/releases/tag/v12-2026-12-10).
 
-On your own copy, fill in the placeholders: `<WEBULL_APP_KEY>`, `<WEBULL_APP_SECRET>` (via `Save-Paper-Keys.cmd`), `<WEBULL_ACCOUNT_LAST4>`, `<OWNER_NAME>`, `<PC_TAILSCALE_NAME>` (via `configure_account.py`), and `<INSTALL_DIR>`, `<GO_LIVE_DATE>`, `<STARTING_BALANCE>` in the docs.
+Paper App Key and App Secret stay in a local `.env`, written by `Save-Paper-Keys.cmd`. That file is not in this repository.

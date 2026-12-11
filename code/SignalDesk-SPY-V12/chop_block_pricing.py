@@ -1,4 +1,4 @@
-"""AFTER-CLOSE, LOG-ONLY pricing of chop-day-filter blocks (added 2026-12-02, the owner OK). Never trades.
+"""AFTER-CLOSE, LOG-ONLY pricing of chop-day-filter blocks (added 2026-12-02, Cole OK t1218u). Never trades.
 
 Question it answers in dollars: did the live chop-day breakout filter help or hurt today?
 

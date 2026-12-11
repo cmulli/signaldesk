@@ -1,4 +1,4 @@
-"""V12.9 EARLY ENTRY TRIGGER SHADOW (2026-12-06, the owner OK 3:16 PM ET: "build the earlier trigger as a log-only test").
+"""V12.9 EARLY ENTRY TRIGGER SHADOW (2026-12-06, Cole OK 3:16 PM ET: "build the earlier trigger as a log-only test").
 LOG ONLY: nothing here asks the AI, places, cancels or changes an order, or changes any live trigger/entry/exit.
 It never calls an API: it reads the SPY quote, option quotes and contracts the desk already holds in memory, and the
 live scheduler's burst state (read-only). No watch_quotes request is made either.
@@ -265,9 +265,3 @@ def identity():
     enabled, mins, follow, cool = config()
     return {'enabled': enabled, 'thresholds': list(mins), 'follow_s': follow, 'cooldown_s': cool, 'live_reachable': LIVE_REACHABLE,
             'mode': 'shadow (log only; no AI call, no order)'}
-
-import sys
-from v12_fixed_flags import lock
-lock(sys.modules[__name__], {
-    'LIVE_REACHABLE': False,
-})

@@ -79,17 +79,14 @@ class Base(unittest.TestCase):
 
 
 class TestFlag(Base):
-    def test_flag_cannot_be_turned_off(self):
-        LR.SHADOW_EARLY_TRIGGER_ENABLED = False   # ignored: the log-only shadow is fixed on
-        self.assertTrue(LR.SHADOW_EARLY_TRIGGER_ENABLED)
+    def test_flag_off_writes_nothing_and_config_reports_off(self):
+        LR.SHADOW_EARLY_TRIGGER_ENABLED = False
         sh = self.make()
         t0 = at(10, 30)
         for i, mid in enumerate((700.0, 700.1, 700.2, 700.3, 700.4, 700.5)):
             self.tick(sh, t0 + i * 5, mid)
-        self.assertTrue(self.events('early_trigger_shadow'))
-        self.assertTrue(E.config()[0])
-        E.LIVE_REACHABLE = True
-        self.assertFalse(E.LIVE_REACHABLE)
+        self.assertEqual(self.events('early_trigger_shadow'), [])
+        self.assertFalse(E.config()[0])
 
     def test_flag_on_logs_one_row_per_size_with_context(self):
         sh = self.make()
@@ -230,7 +227,7 @@ class TestLiveUntouched(Base):
                 mods |= {a.name for a in n.names}
             elif isinstance(n, ast.ImportFrom):
                 mods.add(n.module)
-        self.assertTrue(mods <= {'datetime', 'json', 'os', 'threading', 'time', 'v11_rules', 'v12_local_rules', 'v12_triggers', 'sys', 'v12_fixed_flags'}, mods)
+        self.assertTrue(mods <= {'datetime', 'json', 'os', 'threading', 'time', 'v11_rules', 'v12_local_rules', 'v12_triggers'}, mods)
         self.assertFalse(E.LIVE_REACHABLE)
         names = {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
         self.assertFalse(names & {'send_order', 'place', 'cancel', 'make_packet', 'mark_call', 'flat_reason', 'held_reason'}, names)

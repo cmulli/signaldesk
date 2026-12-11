@@ -110,9 +110,3 @@ class OptionFlowLog:
         except Exception:
             self.errors += 1
             return False
-
-import sys
-from v12_fixed_flags import lock
-lock(sys.modules[__name__], {
-    'LIVE_REACHABLE': False,
-})

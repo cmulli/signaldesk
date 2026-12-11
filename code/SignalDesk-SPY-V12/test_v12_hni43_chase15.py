@@ -36,11 +36,13 @@ class Chase15(unittest.TestCase):
     def test_incomplete_bar_ignored(self):
         b = series(700.0, 701.0) + [{'ts': NOW - 30, 'close': 710.0}]
         self.assertFalse(LR.chase15_eval('CALL', b, NOW)['block'])
-    def test_flag_cannot_be_turned_off(self):
-        LR.CHASE15_FILTER_ENABLED = False   # ignored: fixed on
-        self.assertTrue(LR.CHASE15_FILTER_ENABLED)
-        e = LR.chase15_eval('CALL', series(700.0, 703.0), NOW)
-        self.assertTrue(e['block']); self.assertTrue(e['would_block']); self.assertTrue(LR.chase15_reason(e))
+    def test_flag_off_logs_would_block_only(self):
+        LR.CHASE15_FILTER_ENABLED = False
+        try:
+            e = LR.chase15_eval('CALL', series(700.0, 703.0), NOW)
+            self.assertFalse(e['block']); self.assertTrue(e['would_block']); self.assertEqual(LR.chase15_reason(e), '')
+        finally:
+            LR.CHASE15_FILTER_ENABLED = True
     def test_bad_side_and_reason(self):
         self.assertFalse(LR.chase15_eval(None, series(700.0, 703.0), NOW)['block'])
         self.assertIn('Chase filter', LR.chase15_reason(LR.chase15_eval('CALL', series(700.0, 703.0), NOW)))
@@ -68,16 +70,18 @@ class Chase15Pullback(unittest.TestCase):
         self.assertTrue(LR.chase15_eval('PUT', b, NOW, spy_mid=694.2)['block'])
         e = LR.chase15_eval('PUT', b, NOW, spy_mid=694.9)
         self.assertFalse(e['block']); self.assertTrue(e['exempt_pullback'])
-    def test_exemption_cannot_be_turned_off(self):
-        LR.CHASE15_PULLBACK_EXEMPT_ENABLED = False   # ignored: fixed on
-        self.assertTrue(LR.CHASE15_PULLBACK_EXEMPT_ENABLED)
-        self.assertFalse(LR.chase15_eval('CALL', self.runner(705.0), NOW, spy_mid=705.0)['block'])
+    def test_exemption_flag_off_restores_block(self):
+        LR.CHASE15_PULLBACK_EXEMPT_ENABLED = False
+        try:
+            self.assertTrue(LR.chase15_eval('CALL', self.runner(705.0), NOW, spy_mid=705.0)['block'])
+        finally:
+            LR.CHASE15_PULLBACK_EXEMPT_ENABLED = True
     def test_no_spy_mid_uses_last_close_and_public_flag(self):
         self.assertFalse(LR.chase15_eval('CALL', self.runner(705.0), NOW)['block'])
         self.assertEqual(LR.public_entry_filters()['chase15_pullback_points'], 0.5)
 
 class Chase15RipPullbackRip(unittest.TestCase):
-    """the owner's scenario: SPY rips, 3-5 min pullback (>= 0.5 off the 15-bar high), then another 4-6 pt rip."""
+    """Cole's scenario: SPY rips, 3-5 min pullback (>= 0.5 off the 15-bar high), then another 4-6 pt rip."""
     def bars(self):
         rip1 = [700.0 + 0.8 * i for i in range(1, 8)]                      # 700.8 .. 705.6 (rip, +5.6)
         pull = [705.0, 704.6, 704.9, 705.0]                                # 4-minute pullback, ~1 pt off the 705.6 high

@@ -22,9 +22,3 @@ def protective_stop_payload(contract, stop_price, client_id):
     payload.pop('limit_price')
     payload.update(order_type='STOP_LOSS', stop_price=f'{stop_price:.2f}')
     return payload
-
-import sys
-from v12_fixed_flags import lock
-lock(sys.modules[__name__], {
-    'BROKER_STOPS_ENABLED': False,
-})

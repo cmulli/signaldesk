@@ -58,11 +58,13 @@ class Wide(unittest.TestCase):
             flat = [s for x in b for s in x]
             self.assertTrue(set(req) <= set(flat)); self.assertTrue(all(len(x) <= 20 for x in b))
 
-    def test_disabled_assignment_is_ignored(self):
+    def test_disabled_restores_old_behaviour(self):
         W.WIDE_ENABLED = False
-        self.assertTrue(W.WIDE_ENABLED)
-        kind, b = W.Planner().plan(self.c, self.spot, DAY, [], ['X1'], {}, 1000.0)
-        self.assertNotEqual(kind, 'near')
+        try:
+            kind, b = W.Planner().plan(self.c, self.spot, DAY, [], ['X1'], {}, 1000.0)
+            self.assertEqual((kind, len(b)), ('near', 1)); self.assertEqual(set(b[0]), set(W.near_symbols(self.c, self.spot)) | {'X1'})
+        finally:
+            W.WIDE_ENABLED = True
 
     def test_empty_chain_is_safe(self):
         self.assertEqual(W.Planner().plan([], 0, DAY, [], [], {}, 0)[1], [])

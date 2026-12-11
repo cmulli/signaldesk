@@ -17,7 +17,7 @@ daytag_compare (real trades: shadow_pl $0 if the shadow tag would have blocked i
 Allowed-setup dollars are priced after the close from chop-block-pricing-DATE.jsonl by review_shadows_summary.py.
 Switch: v12_local_rules.SHADOW_DAYTAG_ENABLED (missing = on).
 
-2026-12-08 evening (the owner OK 6:33 PM ET): the EM tag is now LIVE (v12_local_rules.DAYTAG_EM_LIVE). The desk's chop_day_break events then
+2026-12-08 evening (Cole OK 6:33 PM ET): the EM tag is now LIVE (v12_local_rules.DAYTAG_EM_LIVE). The desk's chop_day_break events then
 carry old_rule = what the OLD 0.6% / 1.0% rule would have tagged / blocked on the same bars. This module logs that as the log-only
 side-by-side shadow, webull_v12_data/oldtag-shadow-YYYY-MM-DD.jsonl (oldtag_transition, oldtag_eval, oldtag_compare); score live-vs-old
 in dollars with review_shadows_summary.py. oldtag_compare: shadow_pl $0 on real trades the old rule would have blocked.
@@ -251,9 +251,3 @@ class DayTagShadow:
                   'contract': row.get('symbol'), 'would_block': wb, 'real_pl': gross, 'shadow_pl': spl,
                   'delta_vs_live': round(spl - gross, 2) if _num(spl) and _num(gross) else None, 'shadow_tag': e.get('shadow_tag'),
                   'entry_et': e.get('time_et')})
-
-import sys
-from v12_fixed_flags import lock
-lock(sys.modules[__name__], {
-    'LIVE_REACHABLE': False,
-})

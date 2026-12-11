@@ -23,18 +23,7 @@ def stalled_model(inbox,outbox,key,model):
     inbox.get();time.sleep(60)
 
 def fixture(cash=3000,index=0):
-    packet=example(index);t=packet['captured_at']
-    # Shipped bar-settle delay holds flat AI wakes for the first 5s of each minute.
-    rem=t%60
-    if rem<6:
-        t=t-rem+10
-        packet['captured_at']=t
-        packet['spy']['ts']=t-0.1;packet['spy']['received']=t-0.05
-        for item in packet.get('candidates',{}).values():
-            q=item.get('quote') or {}
-            if 'ts' in q:q['ts']=t-0.1
-            if 'received' in q:q['received']=t-0.05
-    w=FakeWorker();events=[];e=Engine(worker=w,emit=events.append)
+    packet=example(index);t=packet['captured_at'];w=FakeWorker();events=[];e=Engine(worker=w,emit=events.append)
     day=datetime.fromtimestamp(t,ET).date().isoformat()
     e.s.update(day=day,healthy_since=t-90,vwap=packet['vwap'])
     e.s['broker'].update(balance_at=t,positions_at=t,open_orders_at=t,

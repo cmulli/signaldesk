@@ -430,9 +430,3 @@ class Scheduler:
     def reset_after_fill(self):
         # A fill wants a prompt first management review.
         self.last_call = 0.0
-
-import sys
-from v12_fixed_flags import lock
-lock(sys.modules[__name__], {
-    'CHOP_SKIP': True,
-})

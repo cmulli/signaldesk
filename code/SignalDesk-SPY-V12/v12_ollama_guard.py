@@ -105,7 +105,7 @@ def hidden_spawn_args():
 
 
 def launch():
-    """Start the Ollama server HIDDEN (2026-11-26: the owner does not want an Ollama window): `ollama.exe serve`
+    """Start the Ollama server HIDDEN (2026-11-26: Cole does not want an Ollama window): `ollama.exe serve`
     with CREATE_NO_WINDOW + SW_HIDE, detached so it outlives the caller. The tray app owns port 11434 when it
     is running, so while it runs we first wait APP_GRACE seconds for it to bring its server back instead of
     competing for the port; only then (or when the app is not running) do we start `ollama serve`. We never

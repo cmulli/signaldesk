@@ -33,9 +33,9 @@ class Base(unittest.TestCase):
         lr.DAYTAG_EM_LIVE, lr.EM_PROVIDER, lr.EM_DATA_DIR = self.keep[:3]
         lr._EM.clear(); lr._EM.update(self.keep[3])
 
-    def ev(self, spec, h, m, s=5, side='CALL', day=(2026, 12, 8), rule=None):
+    def ev(self, spec, h, m, s=5, side='CALL', day=(2026, 12, 8)):
         lr._EM.update(day=None, em=None, next_try=0.0, fb_logged=False)
-        return lr.chop_day_break_eval(side, bars(spec, day), None, ts(h, m, s, day), _rule=rule)
+        return lr.chop_day_break_eval(side, bars(spec, day), None, ts(h, m, s, day))
 
 
 class Live(Base):
@@ -75,9 +75,8 @@ class Live(Base):
         e = self.ev(spec, 10, 45)
         self.assertEqual(e['day_type'], 'trend'); self.assertTrue(e['upgraded']); self.assertIn('x EM', e['upgrade_reason'])
         self.assertEqual(e['old_rule']['day_type'], 'chop')               # old needed 1.0%
-        lr.DAYTAG_EM_LIVE = False                       # package 2026-12-08: the switch is fixed, a flip is ignored
-        self.assertTrue(lr.DAYTAG_EM_LIVE)
-        e = self.ev(spec, 10, 45, rule='old')           # the old rule still exists as the log-only side-by-side
+        lr.DAYTAG_EM_LIVE = False
+        e = self.ev(spec, 10, 45)
         self.assertEqual(e['day_type'], 'chop'); self.assertFalse(e.get('upgraded'))
 
     def test_fallback_when_em_missing(self):
@@ -105,16 +104,15 @@ class Live(Base):
 class SwitchOff(Base):
     def test_off_is_exactly_the_old_rule(self):
         lr.DAYTAG_EM_LIVE = False
-        self.assertTrue(lr.DAYTAG_EM_LIVE)              # fixed ON in this package; the old rule is exercised as _rule='old'
-        e = self.ev(DEC8, 10, 31, rule='old')           # EM is available but must be ignored
+        e = self.ev(DEC8, 10, 31)                       # EM is available but must be ignored
         self.assertEqual((e['day_type'], e['tag_rule'], e['limit_pct']), ('chop', 'old', 1.0))
         self.assertNotIn('old_rule', e); self.assertNotIn('em_pct', e); self.assertTrue(e['block'])
-        e = self.ev(DEC8, 10, 5, rule='old')
+        e = self.ev(DEC8, 10, 5)
         self.assertEqual((e['day_type'], e['limit_pct']), ('chop', 0.6))
         wide = {(9, 35): (726.0, 722.0)}                # 09:30-09:59 range 4.0 pts = 0.554% < 0.6 -> chop (old)
-        self.assertEqual(self.ev(wide, 10, 5, rule='old')['day_type'], 'chop')
+        self.assertEqual(self.ev(wide, 10, 5)['day_type'], 'chop')
         wider = {(9, 35): (726.5, 722.0)}               # 4.5 pts = 0.623% >= 0.6 -> trend (old)
-        self.assertEqual(self.ev(wider, 10, 5, rule='old')['day_type'], 'trend')
+        self.assertEqual(self.ev(wider, 10, 5)['day_type'], 'trend')
         lr.DAYTAG_EM_LIVE = True                        # EM: 0.623% vs 1.0 x 0.59 = 0.59 -> trend too; 0.554 < 0.59 chop
         self.assertEqual(self.ev(wider, 10, 5)['day_type'], 'trend'); self.assertEqual(self.ev(wide, 10, 5)['day_type'], 'chop')
 
@@ -122,7 +120,7 @@ class SwitchOff(Base):
         called = []
         lr.EM_PROVIDER = lambda day: called.append(day) or {'em_pct': 0.5}
         lr.DAYTAG_EM_LIVE = False
-        self.ev(DEC8, 10, 31, rule='old')
+        self.ev(DEC8, 10, 31)
         self.assertEqual(called, [])
 
 
@@ -135,9 +133,9 @@ class Wiring(Base):
         d = lr.chop_day_display(b, now)
         self.assertEqual((d['day_type'], d['label'], d['tag_rule'], d['em_pct']), ('trend', 'Day: Normal', 'em', 0.59))
         self.assertEqual(lr.day_state(now)['day_type'], 'trend')
-        lr.DAYTAG_EM_LIVE = False                       # fixed in this package: flip ignored, display stays on the EM tag
+        lr.DAYTAG_EM_LIVE = False
         d = lr.chop_day_display(b, now)
-        self.assertEqual((d['day_type'], d['label'], d['tag_rule']), ('trend', 'Day: Normal', 'em'))
+        self.assertEqual((d['day_type'], d['label'], d['tag_rule']), ('chop', 'Day: Chop', 'old'))
 
     def test_public_filters_show_switch(self):
         f = lr.public_entry_filters(); self.assertTrue(f['daytag_em_live']); self.assertEqual(f['daytag_em_b'], 0.8)

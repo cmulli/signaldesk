@@ -1,4 +1,4 @@
-"""FAST DAY TAG SHADOW (2026-12-08 evening, the owner; LOG ONLY).
+"""FAST DAY TAG SHADOW (2026-12-08 evening, Cole t123u/t124u; LOG ONLY).
 LOG ONLY: nothing here blocks, delays or changes a live entry, exit, filter, day tag or order, calls the AI, writes engine
 state, touches v12_local_rules state or requests quotes. It reads the M1 bars already in memory (market['bars']), the display
 premarket bars (market['ext_bars']['pre']), the prior close (market['m1_prior']), the option-flow log the desk already writes,
@@ -313,9 +313,3 @@ class FastTagShadow:
                   'contract': row.get('symbol'), 'would_block': wb, 'real_pl': gross, 'shadow_pl': spl,
                   'delta_vs_live': round(spl - gross, 2) if _num(spl) and _num(gross) else None, 'shadow_tag': e.get('fast_tag'),
                   'entry_et': e.get('time_et')})
-
-import sys
-from v12_fixed_flags import lock
-lock(sys.modules[__name__], {
-    'LIVE_REACHABLE': False,
-})

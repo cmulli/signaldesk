@@ -56,7 +56,7 @@ CALL = 'SPY261124C00101000'
 
 class Flags(unittest.TestCase):
     def test_flags_on_and_log_only(self):
-        for f in ('SHADOW_TREND_STOP_ENABLED', 'SHADOW_QUIET_TAPE_ENABLED'):
+        for f in ('SHADOW_TREND_STOP_ENABLED', 'SHADOW_QUIET_TAPE_ENABLED'):   # switched off 2026-12-10 evening (Cole OK 7:04 PM ET; log-only, losing since Dec 7)
             self.assertIs(getattr(LR, f), False, f)
         for f in ('SHADOW_SPY_TRAIL_ENABLED', 'SHADOW_CLOSE_TRAIL_ENABLED'):
             self.assertIs(getattr(LR, f), True, f)
@@ -71,18 +71,15 @@ class Flags(unittest.TestCase):
         for n in ast.walk(tree):
             if isinstance(n, ast.Import): mods |= {a.name for a in n.names}
             elif isinstance(n, ast.ImportFrom): mods.add(n.module)
-        self.assertTrue(mods <= {'datetime', 'json', 'os', 'threading', 'time', 'v11_rules', 'v12_local_rules', 'v11_ai_features', 'sys', 'v12_fixed_flags'}, mods)
+        self.assertTrue(mods <= {'datetime', 'json', 'os', 'threading', 'time', 'v11_rules', 'v12_local_rules', 'v11_ai_features'}, mods)
         names = {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
         self.assertFalse(names & {'send_order', 'place', 'cancel', 'make_packet', 'event', 'scheduler', 's'}, names)
         self.assertNotIn("'watch_quotes'", (HERE / 'v12_review_shadows.py').read_text(encoding='utf-8'))
 
 
 class TrendStop(unittest.TestCase):
-    def setUp(self):
-        x = mock.patch.object(LR, 'SHADOW_TREND_STOP_ENABLED', True); x.start(); self.addCleanup(x.stop)
-        dict.__setitem__(LR._SHIPPED, 'SHADOW_TREND_STOP_ENABLED', True)  # lock ignores setattr
-        self.addCleanup(lambda: dict.__setitem__(LR._SHIPPED, 'SHADOW_TREND_STOP_ENABLED', False))
-
+    def setUp(self):   # the trendstop shadow is off on the desk since 2026-12-10; its scoring math is still tested with it on
+        p = mock.patch.object(LR, 'SHADOW_TREND_STOP_ENABLED', True); p.start(); self.addCleanup(p.stop)
     def test_with_trend_structure_stop_keeps_holding_with_wider_stop(self):
         fx = Fx(TREND_UP, at(10, 10, 6)); fx.spy(101.2); fx.quote(CALL, 2.00)
         fx.buy(CALL, 'CALL', 2.00, 101.00)
@@ -116,11 +113,8 @@ class TrendStop(unittest.TestCase):
 
 
 class QuietTape(unittest.TestCase):
-    def setUp(self):
-        x = mock.patch.object(LR, 'SHADOW_QUIET_TAPE_ENABLED', True); x.start(); self.addCleanup(x.stop)
-        dict.__setitem__(LR._SHIPPED, 'SHADOW_QUIET_TAPE_ENABLED', True)  # lock ignores setattr
-        self.addCleanup(lambda: dict.__setitem__(LR._SHIPPED, 'SHADOW_QUIET_TAPE_ENABLED', False))
-
+    def setUp(self):   # the quiettape shadow is off on the desk since 2026-12-10; its scoring math is still tested with it on
+        p = mock.patch.object(LR, 'SHADOW_QUIET_TAPE_ENABLED', True); p.start(); self.addCleanup(p.stop)
     def test_quiet_entry_would_block_and_scores_minus_real(self):
         fx = Fx(QUIET, at(10, 10, 6)); fx.spy(100.03)
         fx.buy(CALL, 'CALL', 2.0, 99.9)

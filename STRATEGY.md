@@ -1,6 +1,6 @@
 # SignalDesk SPY V12: Strategy (exactly as the code implements it)
 
-All values come from the code in `code/`. Settings are listed in `code/config.example`. Times are US Eastern (ET).
+All values come from the code in `code/SignalDesk-SPY-V12/`. Times are US Eastern (ET).
 
 ## 1. Instrument and lanes
 - **Underlying:** SPY. **Instruments:** standard SPY options only (root SPY, multiplier 100), long calls or long puts. No selling or spreads.
@@ -94,10 +94,10 @@ A free local watcher checks every SPY tick (about 5 per second). The AI is only 
 - There is no daily loss limit and no trade-count limit.
 
 ## 7. Shadow rules (log only, never trade)
-Each writes `webull_v12_data\<name>-shadow-YYYY-MM-DD.jsonl`. None can place, cancel or block an order.
+**Trend-day wider stop** (`trendstop`) and **quiet-tape** (`quiettape`) are **off** (`SHADOW_TREND_STOP_ENABLED = False`, `SHADOW_QUIET_TAPE_ENABLED = False`). Both were switched off on Dec 10, 2026. They are log-only and have been losing since Dec 7, so the desk does not write those two logs. Every other shadow below is on and writes `webull_v12_data\<name>-shadow-YYYY-MM-DD.jsonl`. None can place, cancel or block an order.
 - **Earlier entry trigger** (`earlytrigger`): logs when SPY moves 0.25 (and 0.30) point inside 60 s before the live burst trigger (0.40 or more) fires, with the later outcome.
-- **Trend-day wider stop** (`trendstop`): with-trend trades on a Trend day get the SPY structure stop 0.5 point further away.
-- **Quiet-tape check** (`quiettape`): no new entries while the range since 09:30 is under 0.6% of price.
+- **Trend-day wider stop** (`trendstop`): **off.** With-trend trades on a Trend day would get the SPY structure stop 0.5 point further away.
+- **Quiet-tape check** (`quiettape`): **off.** Would skip new entries while the range since 09:30 is under 0.6% of price.
 - **SPY trail** (`spytrail`): after the +20% arm, sell on a 1.0-point SPY retrace (or the bid 25% off its peak).
 - **1-minute-close trail** (`closetrail`): the live 15% trail level, but only on the last option bid of a minute (or at once if the bid is 25% off its peak).
 - **Fill-fix shadow** (`fillfix`).

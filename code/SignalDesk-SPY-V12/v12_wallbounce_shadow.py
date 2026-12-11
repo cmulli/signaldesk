@@ -215,9 +215,3 @@ def identity():
     return {'wallbounce': enabled(), 'rule': 'CALL on bounce off 0DTE put wall (+0.05 touch, +0.10 close back); PUT on rejection at 0DTE call wall',
             'stop_buffer': STOP_BUF, 'live_reachable': LIVE_REACHABLE, 'file': 'webull_v12_data/wallbounce-shadow-YYYY-MM-DD.jsonl',
             'mode': 'shadow (log only; pretend trades, never orders)'}
-
-import sys
-from v12_fixed_flags import lock
-lock(sys.modules[__name__], {
-    'LIVE_REACHABLE': False,
-})

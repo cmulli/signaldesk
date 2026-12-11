@@ -15,7 +15,7 @@ Replays one recorded day from an events log and answers:
 Usage (from the V12 folder, with the venv python):
   python replay_v12_day.py webull_v12_data\\events-2026-11-16.jsonl
   python replay_v12_day.py webull_v12_data\\events-2026-11-16.jsonl -v   (list every flat trigger)
-  python replay_v12_day.py webull_v12_data\\events-2026-11-16.jsonl --equity 3000 --lock 7
+  python replay_v12_day.py webull_v12_data\\events-2026-11-16.jsonl --equity 3522.83 --lock 7
 
 Limits (be honest about these):
   * The AI itself is not replayed (that would cost money and is not repeatable).

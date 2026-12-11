@@ -123,7 +123,7 @@ class Contract(unittest.TestCase):
         for n in ast.walk(tree):
             if isinstance(n, ast.Import): mods |= {a.name for a in n.names}
             elif isinstance(n, ast.ImportFrom): mods.add(n.module)
-        self.assertTrue(mods <= {'sys', 'v12_fixed_flags', 'datetime', 'json', 'os', 're', 'threading', 'time', 'v11_rules', 'v12_local_rules'}, mods)
+        self.assertTrue(mods <= {'datetime', 'json', 'os', 're', 'threading', 'time', 'v11_rules', 'v12_local_rules'}, mods)
         names = {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
         self.assertFalse(names & {'send_order', 'place', 'cancel', 'make_packet', 'scheduler', 's'}, names)
         self.assertFalse(D.LIVE_REACHABLE)

@@ -4,7 +4,8 @@ READS the desk's own events ('chop_day_break', 'order_intent', 'broker_result', 
 already holds in memory, and appends rows to webull_v12_data/<kind>-shadow-YYYY-MM-DD.jsonl. No AI call, no quote request,
 no engine write, no order path.
 
-1. chopreversal  Chop-filter reversal exemption (leg >= 1.5 SPY pts + last M1 close back through VWAP; needs more shadow days). For every live chop-day block (chop_day_break with block=true) log chopreversal_eval with the
+1. chopreversal  Chop-filter reversal exemption (replay Dec 2-9: leg >= 1.5 SPY pts + last M1 close back through VWAP = +$111, unstable;
+                 needs more shadow days). For every live chop-day block (chop_day_break with block=true) log chopreversal_eval with the
                  reversal features and changed='allow' when the exemption would have let the entry through. Priced later by
                  chop_block_pricing.py (same as the fasttag/daytag 'allowed' rows; join on the row's time = the block event time).
 2. qualitybar    (c) After 2 losing exits (the older one within 30 min of the new entry) the next entry needs the last completed M1 close
@@ -285,9 +286,3 @@ class EntryQShadow:
         self.hist.append({'exit_time': xt, 'gross': gross, 'reason': row.get('reason'), 'side': row.get('side') or (o or {}).get('side') or side_of(row.get('symbol')),
                           'entry_spy': (o or {}).get('entry_spy')})
         self.hist = self.hist[-20:]
-
-import sys
-from v12_fixed_flags import lock
-lock(sys.modules[__name__], {
-    'LIVE_REACHABLE': False,
-})

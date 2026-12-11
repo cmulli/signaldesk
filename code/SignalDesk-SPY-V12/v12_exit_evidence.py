@@ -1,6 +1,6 @@
 """V12.2 AI exit evidence (added 2026-11-18; OFF unless v12_local_rules.AI_EXIT_EVIDENCE_ENABLED).
 
-owner: "I want the AI to decide when to sell. Not based off hard set numbers. Every trade is
+Cole: "I want the AI to decide when to sell. Not based off hard set numbers. Every trade is
 different. Use the indicators."  Nothing here sells anything. It only:
   1. adds `exit_evidence` to each held lane's management_evidence in the AI packet: plain
      numbers about how the move has behaved SINCE ENTRY (best SPY price, pullback from it in

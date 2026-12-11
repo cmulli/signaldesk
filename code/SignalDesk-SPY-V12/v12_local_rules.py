@@ -15,7 +15,7 @@ default is in V12_CHANGELOG_20261116.md (replay of 2026-11-16 plus 15 earlier da
 3. AI-exit minimum hold (OFF): if set above 0, an AI EXIT in the first N seconds of
    a trade is deferred (the trade stays protected by the AI structure stop, the
    profit lock and the broker -50% stop). Replay says this helps a lot but it
-   overrides the AI's own exit, so it stays OFF until the owner decides.
+   overrides the AI's own exit, so it stays OFF until Cole decides.
 4. Daily profit lock (added 2026-11-16 evening; SHADOW in paper): once the day's
    REALIZED P&L (closed trades only, today ET, net of fees when Webull reports them)
    reaches DAY_LOCK_PERCENT (7%) of start-of-day equity, the lock "hits" and stays hit
@@ -31,7 +31,7 @@ default is in V12_CHANGELOG_20261116.md (replay of 2026-11-16 plus 15 earlier da
    equity, already recorded by V12 every day). If that is missing for today, the
    configured DAY_LOCK_FALLBACK_EQUITY is used and the status says so. The lock state
    is rebuilt from the trades list every tick, so a restart cannot lose or double it.
-5. Reversal exit (added 2026-11-18; OFF until the owner approves): sell a winning trade as soon
+5. Reversal exit (added 2026-11-18; OFF until Cole approves): sell a winning trade as soon
    as SPY turns against it, whatever the AI stop says. Armed once the held option's bid
    has been REVERSAL_EXIT_ARM (+10%) above entry. Fires when live SPY pulls back
    REVERSAL_EXIT_ATR (1.25) x M1 ATR(14, measured at entry) off its best price since
@@ -39,12 +39,12 @@ default is in V12_CHANGELOG_20261116.md (replay of 2026-11-16 plus 15 earlier da
    the lock is armed (+PROFIT_LOCK_ACTIVATE) the reversal exit stands down so big
    runners are trailed by the lock, not cut by a normal pullback. Evidence and the
    replay table: V12_CHANGELOG_20261118_reversal.md / replay_reversal_exit.py.
-7. Option trail (added 2026-11-18 15:40, ON, the owner's variant A): once the held option's peak bid
+7. Option trail (added 2026-11-18 15:40, ON, Cole's variant A): once the held option's peak bid
    reached entry x (1 + OPTION_TRAIL_ARM) (+20%), sell if the bid falls to peak x (1 -
    OPTION_TRAIL_GIVEBACK) (15% off the peak). An extra exit on top of everything else: whichever
    of AI exit / structure stop / profit lock / trail fires first wins. Same bid + peak source as
    the profit lock. Evidence: V12_CHANGELOG_20261118_trail.md.
-6. AI-decided exits (added 2026-11-18; OFF until the owner approves). Nothing here sells; the AI
+6. AI-decided exits (added 2026-11-18; OFF until Cole approves). Nothing here sells; the AI
    decides. AI_EXIT_EVIDENCE_ENABLED adds v12_exit_evidence.exit_evidence() to each held
    lane's management_evidence (best SPY since entry, pullback in M1 ATR, M1 MACD-histogram /
    RSI fade, EMA9 / VWAP position, reversal and rejection bars, volume) plus the owner's
@@ -52,7 +52,7 @@ default is in V12_CHANGELOG_20261116.md (replay of 2026-11-16 plus 15 earlier da
    momentum turns (half-ATR pullback steps off the best, live SPY through M1 EMA9, reversal bar,
    MACD histogram roll-over) and shortens the heartbeat while the held option is in profit.
    The fingerprinted AI files are untouched. Evidence: V12_CHANGELOG_20261118_ai_exit.md.
-8. Chop filter A was removed 2026-12-06 (the owner: superseded by the live chop-day breakout filter).
+8. Chop filter A was removed 2026-12-06 (Cole: superseded by the live chop-day breakout filter).
    The shared session-bar helper `_chop_a_session` stays; the live chop-day filter, trend upgrade
    and counter-trend guard use it.
 """
@@ -61,19 +61,19 @@ CHOP_FAILED_BREAKS = 2
 
 PROFIT_LOCK_ENABLED = True   # 2026-11-17 12:15: re-enabled as trailing lock arm +40% / 50% giveback (replay best, 7 days)
 PROFIT_LOCK_ACTIVATE = 0.40
-PROFIT_LOCK_GIVEBACK = 0.35   # 2026-12-07 5:01 PM ET go-live (the owner "Whatever you recommend"): lock still arms at +40%, now sells after a 35% giveback of the gain (was 50%). Replay Dec 2-7 +$25
+PROFIT_LOCK_GIVEBACK = 0.35   # 2026-12-07 5:01 PM ET go-live (Cole "Whatever you recommend"): lock still arms at +40%, now sells after a 35% giveback of the gain (was 50%). Replay Dec 2-7 +$25
 
-OPTION_TRAIL_ENABLED = True    # 2026-11-18 15:40: the owner's variant A, layered on top of the AI exits / structure stop / estop / profit lock
+OPTION_TRAIL_ENABLED = True    # 2026-11-18 15:40: Cole's variant A, layered on top of the AI exits / structure stop / estop / profit lock
 OPTION_TRAIL_ARM = 0.20        # arms once the held option's peak bid has reached entry x 1.20
 OPTION_TRAIL_GIVEBACK = 0.15   # then sells if the bid falls to peak_bid x (1 - 0.15)
 
 AI_EXIT_MIN_HOLD_SECONDS = 0
 
-REVERSAL_EXIT_ENABLED = False      # 2026-11-18: built + replayed; fixed off
+REVERSAL_EXIT_ENABLED = False      # 2026-11-18: built + replayed; OFF until Cole approves (see doc 5)
 REVERSAL_EXIT_ARM = 0.10           # option bid must have reached entry +10% before it can fire
 REVERSAL_EXIT_ATR = 1.25           # SPY pullback off its best price since entry, in M1 ATR(14) at entry
 
-AI_EXIT_EVIDENCE_ENABLED = True   # 2026-11-18: AI-decided exits - adds exit_evidence (+ owner objective) to held reviews; fixed on
+AI_EXIT_EVIDENCE_ENABLED = True   # 2026-11-18: AI-decided exits - adds exit_evidence (+ owner objective) to held reviews; OFF until Cole approves
 AI_FAST_REVIEWS_ENABLED = True    # 2026-11-18: while a held trade is in profit, wake the AI on momentum turns and review faster; OFF
 AI_FAST_HEARTBEAT_SECONDS = 10.0   # in-profit heartbeat (normal held heartbeat is 15 s)
 AI_FAST_MIN_GAP_SECONDS = 5.0      # momentum-turn wake-ups can ask this soon after the last review (one request in flight at a time)
@@ -94,25 +94,25 @@ ENTRY_ZONE_CAP_ADJUST = True         # option price cap (snapshot ask + .01) is 
 
 DAY_LOCK_ENABLED = True            # track + log + status (shadow) every day
 DAY_LOCK_PERCENT = 7.0             # % of start-of-day equity, realized P&L
-DAY_LOCK_ENFORCE = False           # fixed: paper log-only; cannot be turned on
+DAY_LOCK_ENFORCE = False           # paper: log-only. Set True for live to block new entries after the hit
 DAY_LOCK_FALLBACK_EQUITY = 3500.0  # used ONLY if V12 has no start-of-day equity for today (status says so)
 
-# ---- HNI-36 fixes (2026-12-01 after close, the owner). ----
+# ---- HNI-36 fixes (2026-12-01 after close, Cole t1183u). Evidence: V12_CHANGELOG_20261201_hni36_fixes.md ----
 CHOP_DAY_BREAK_ENABLED = True      # LIVE. Chop-day entry quality: on a chop day only take a break-and-hold of the last-hour range. False = off.
 CHOP_DAY_H60_PCT = 1.0             # from 10:30 ET: chop day if the 09:30-10:29 SPY range < 1.0% of price
 CHOP_DAY_OR30_PCT = 0.6            # 10:00-10:29 ET (provisional): chop day if the 09:30-09:59 range < 0.6% of price; before 10:00 = no filter
 CHOP_DAY_BREAK_BARS = 60           # break-and-hold = last completed M1 CLOSE beyond the prior 60 completed M1 bars' high (CALL) / low (PUT)
-DAILY_SAFETY_CAP_ENABLED = False   # OFF (the owner 4:12 PM Dec 1: no daily loss stop while paper trading). True = no NEW entries after either limit; exits untouched
+DAILY_SAFETY_CAP_ENABLED = False   # OFF (Cole t1185u 4:12 PM Dec 1: no daily loss stop while paper trading). True = no NEW entries after either limit; exits untouched
 DAILY_LOSS_CAP_DOLLARS = 250.0     # realized day P&L <= -$250 (about 8% of $3,000)
 DAILY_MAX_STRUCTURE_STOPS = 5      # or 5 losing 'structure stop' exits in a row (a winner resets the count)
 CHOP_DAY_SHADOW_UPGRADE_PCT = 1.2  # LOG ONLY (HNI-36b): chop day would be re-labelled trend once the session range since 09:30 >= 1.2%; never changes 'block'
-DAY_TREND_UPGRADE_ENABLED = True  # ON 2026-12-03 16:28 (the owner "You tell me"). Built (HNI-45, the owner 2026-12-03 "fix whatever needs fixing"): a chop day is re-tagged TREND once
+DAY_TREND_UPGRADE_ENABLED = True  # ON 2026-12-03 16:28 (Cole t1253u "You tell me"; replay Dec 1-3 -$13: Dec 1 -$43, Dec 3 +$30). Built (HNI-45, Cole 2026-12-03 "fix whatever needs fixing"): a chop day is re-tagged TREND once
                                   # the session range >= CHOP_DAY_H60_PCT, or SPY held one side of VWAP for DAY_TREND_VWAP_HOLD_BARS
                                   # with a session move >= DAY_TREND_VWAP_MOVE_PCT that way. On TREND the chop break filter stands down.
                                   # Sticky for the day (a range never shrinks). False = old fixed-window tag.
 DAY_TREND_VWAP_HOLD_BARS = 60     # consecutive completed M1 closes on one side of session VWAP ...
 DAY_TREND_VWAP_MOVE_PCT = 0.5     # ... and |close - 09:30 open| >= this % of price in that direction
-# ---- 2026-12-08 expected-move (EM) day tag, LIVE (paper) with the owner's OK 6:33 PM ET ----------------------------------------
+# ---- 2026-12-08 expected-move (EM) day tag, LIVE (paper) with Cole's OK 6:33 PM ET ----------------------------------------
 # Whether the day is chop (and the chop->trend upgrade) now scales to today's expected move instead of the fixed 0.6% / 1.0%:
 #   EM = 0DTE ATM straddle mid (median 09:31-09:34 ET) as % of the 09:30 open, read from webull_v12_data/option-flow-DATE.jsonl.
 #   10:00-10:29  chop if the 09:30-09:59 range < DAYTAG_EM_A x EM      (old: < CHOP_DAY_OR30_PCT 0.6%)
@@ -134,18 +134,18 @@ FILL_FIX_SHADOW_ENABLED = True     # LOG ONLY (HNI-39): shadow of the entry-fill
 FILL_FIX_SHADOW_WINDOW_SECONDS = 8.0   # shadow: order may rest this long after send
 FILL_FIX_SHADOW_REPRICE_SECONDS = 3.0  # shadow: one reprice to ask+0.01 (within entry_price_cap) after this long
 CHOP_DAY_SHADOW_DOWNGRADE_PCT = 0.55  # LOG ONLY (HNI-36b): trend day after 12:00 with last-60-bar range < 0.55% and no break-and-hold; never changes 'block'
-# ---- V12.9 earlier entry trigger, SHADOW (2026-12-06, the owner OK 3:16 PM ET). LOG ONLY: no AI call, no order, the live trigger is untouched ----
+# ---- V12.9 earlier entry trigger, SHADOW (2026-12-06, Cole OK 3:16 PM ET). LOG ONLY: no AI call, no order, the live trigger is untouched ----
 SHADOW_EARLY_TRIGGER_ENABLED = True   # LOG ONLY: while flat, log when a SPY burst of SHADOW_EARLY_BURST_MIN (or an EXTRA size) points in 60 s happens BEFORE the live burst trigger (max(0.40, 0.8 x M1 ATR14)); writes earlytrigger-shadow-YYYY-MM-DD.jsonl. False = off (next start).
 SHADOW_EARLY_BURST_MIN = 0.25         # points inside the live 60 s window (live BURST_MIN is 0.40 and scales up with ATR)
 SHADOW_EARLY_BURST_EXTRA = (0.30,)    # more sizes logged beside it (same episode), costs nothing
 SHADOW_EARLY_FOLLOW_SECONDS = 180.0   # how long each shadow trigger is followed (did the live trigger / AI wake come, SPY path)
 SHADOW_EARLY_COOLDOWN_SECONDS = 180.0 # per side and size, like the live BURST_COOLDOWN
-# ---- 2026-12-06 review shadows (the owner OK 4:10 PM ET). LOG ONLY: v12_review_shadows.py, never changes an entry, exit, order or trigger.
+# ---- 2026-12-06 review shadows (Cole OK 4:10 PM ET). LOG ONLY: v12_review_shadows.py, never changes an entry, exit, order or trigger.
 # Each writes webull_v12_data/<name>-shadow-YYYY-MM-DD.jsonl; score with: python review_shadows_summary.py [YYYY-MM-DD]. False = off (next start).
 SHADOW_TREND_STOP_ENABLED = False     # trendstop: with-trend trades on a TREND day get the SPY structure stop this much further away
-SHADOW_TREND_STOP_BUFFER_PTS = 0.5    # SPY points
+SHADOW_TREND_STOP_BUFFER_PTS = 0.5    # SPY points (replay Nov 16-Dec 4: +$209)
 SHADOW_QUIET_TAPE_ENABLED = False     # quiettape: no new entries while today's range since 09:30 is under this % of price
-SHADOW_QUIET_TAPE_PCT = 0.6           # percent
+SHADOW_QUIET_TAPE_PCT = 0.6           # percent (replay: +$129 in the review)
 SHADOW_SPY_TRAIL_ENABLED = True       # spytrail: after the +20% arm, sell on this SPY retrace from the best SPY since arming ...
 SHADOW_SPY_TRAIL_PTS = 1.0            # ... SPY points
 SHADOW_SPY_TRAIL_BACKSTOP = 0.25      # ... or the option bid 25% off its peak
@@ -439,10 +439,10 @@ def chop_day_display(bars, now):
     return out
 
 
-# ---- HNI-43 chase filter (2026-12-03, the owner "whatever you think"). ----
+# ---- HNI-43 chase filter (2026-12-03, Cole t1226u "whatever you think"). Evidence: analysis_entries\summary.txt ----
 CHASE15_FILTER_ENABLED = True   # LIVE entry-quality filter. False = off (still logs would_block).
 CHASE15_POINTS = 2.0            # refuse a NEW entry if SPY already moved >= this many points in the trade's direction ...
-CHASE15_PULLBACK_EXEMPT_ENABLED = True  # runner exemption (the owner 2026-12-03): do not block if SPY already pulled back off the 15-bar extreme ...
+CHASE15_PULLBACK_EXEMPT_ENABLED = True  # runner exemption (Cole 2026-12-03): do not block if SPY already pulled back off the 15-bar extreme ...
 CHASE15_PULLBACK_POINTS = 0.5   # ... by >= this many points (calls: 15-bar high - price; puts: price - 15-bar low). False = off.
 CHASE15_BARS = 15               # ... over the last 15 completed M1 bars (needs 17+ completed bars today, else never blocks)
 
@@ -583,7 +583,7 @@ def profit_lock_reason(position, bid):
 
 
 def option_trail_reason(position, bid):
-    """7. Option trail (2026-11-18, the owner's variant A): reason string if the trail should sell now, else ''.
+    """7. Option trail (2026-11-18, Cole's variant A): reason string if the trail should sell now, else ''.
     Same price source as the profit lock: position['peak_bid'] (fresh, delay-0, size>=1 quotes only,
     maintained by the engine) and the current eligible bid. Independent of PROFIT_LOCK_ENABLED."""
     if not OPTION_TRAIL_ENABLED or not position or not isinstance(bid, (int, float)) or bid <= 0:
@@ -615,12 +615,10 @@ def m1_atr(bars, now=None, n=14):
     return sum(trs) / len(trs)
 
 
-def reversal_track(position, mid, bars, now, enabled=None):
+def reversal_track(position, mid, bars, now):
     """Every tick with a trusted SPY mid: remember SPY's best price since entry and the
-    M1 ATR at entry (measured once, on the first tick the position is seen).
-    enabled is for the read-only replay tool only; the live desk never passes it."""
-    use = REVERSAL_EXIT_ENABLED if enabled is None else enabled
-    if not use or not position or not isinstance(mid, (int, float)) or mid <= 0:
+    M1 ATR at entry (measured once, on the first tick the position is seen)."""
+    if not REVERSAL_EXIT_ENABLED or not position or not isinstance(mid, (int, float)) or mid <= 0:
         return
     if position.get('rev_atr') is None:
         try:
@@ -634,12 +632,10 @@ def reversal_track(position, mid, bars, now, enabled=None):
         position['rev_best_spy'] = max(best, mid) if position.get('side') == 'CALL' else min(best, mid)
 
 
-def reversal_exit_reason(position, mid, bid, enabled=None):
+def reversal_exit_reason(position, mid, bid):
     """Reason string if the reversal exit should sell now, else ''. Independent of the AI
-    structure stop; stands down once the profit lock is armed (the lock trails runners).
-    enabled is for the read-only replay tool only; the live desk never passes it."""
-    use = REVERSAL_EXIT_ENABLED if enabled is None else enabled
-    if (not use or not position or not isinstance(mid, (int, float))
+    structure stop; stands down once the profit lock is armed (the lock trails runners)."""
+    if (not REVERSAL_EXIT_ENABLED or not position or not isinstance(mid, (int, float))
             or not isinstance(bid, (int, float)) or bid <= 0):
         return ''
     entry = position.get('entry') or 0
@@ -817,38 +813,3 @@ def entry_cap_extra(side, mid, captured_mid, active=True):
     sign = 1 if side == 'CALL' else -1
     move = max(0.0, sign * (mid - captured_mid))
     return min(move, float(ENTRY_ZONE_FAVORABLE_TOL) + .20)
-
-import sys
-from v12_fixed_flags import lock
-lock(sys.modules[__name__], {
-    'CHOP_GUARD_ENABLED': False,
-    'PROFIT_LOCK_ENABLED': True,
-    'OPTION_TRAIL_ENABLED': True,
-    'REVERSAL_EXIT_ENABLED': False,
-    'AI_EXIT_EVIDENCE_ENABLED': True,
-    'AI_FAST_REVIEWS_ENABLED': True,
-    'AI_FLAT_MONITOR_ENABLED': False,
-    'AI_REASK_AFTER_MISS_ENABLED': False,
-    'AI_BAR_SETTLE_DELAY_ENABLED': True,
-    'AI_BAR_SETTLE_EARLY_WAKE_ENABLED': True,
-    'ENTRY_ZONE_TOLERANCE_ENABLED': True,
-    'DAY_LOCK_ENABLED': True,
-    'DAY_LOCK_ENFORCE': False,
-    'CHOP_DAY_BREAK_ENABLED': True,
-    'DAILY_SAFETY_CAP_ENABLED': False,
-    'DAY_TREND_UPGRADE_ENABLED': True,
-    'COUNTER_TREND_GUARD_ENABLED': True,
-    'FILL_FIX_LIVE_ENABLED': True,
-    'FILL_FIX_SHADOW_ENABLED': True,
-    'SHADOW_EARLY_TRIGGER_ENABLED': True,
-    'SHADOW_TREND_STOP_ENABLED': False,
-    'SHADOW_QUIET_TAPE_ENABLED': False,
-    'SHADOW_SPY_TRAIL_ENABLED': True,
-    'SHADOW_CLOSE_TRAIL_ENABLED': True,
-    'SHADOW_TIGHT_RANGE_ENABLED': True,
-    'CHASE15_FILTER_ENABLED': True,
-    'CHASE15_PULLBACK_EXEMPT_ENABLED': True,
-    'DAYTAG_EM_LIVE': True,
-    'SHADOW_FASTTAG_ENABLED': True,
-    'SHADOW_ENTRYQ_ENABLED': True,
-})

@@ -291,7 +291,7 @@ def main(dry_run=False, seconds=0):
     engine = Engine(state, record_event, worker=broker_worker)
     # V12.1 local rules (chop guard, profit lock, optional AI-exit min hold, daily lock): switches in v12_local_rules.py
     import v12_local_rules
-    # 2026-12-06: the V12.5 bounce/rev2 shadow and the V12.8 trackers (50/10 trail, 2-pt stretch, band tag-and-turn) were retired (the owner OK).
+    # 2026-12-06: the V12.5 bounce/rev2 shadow and the V12.8 trackers (50/10 trail, 2-pt stretch, band tag-and-turn) were retired (Cole OK).
     try:   # V12.10 review shadows (log only; no AI call, no order, no quote request; any failure leaves review = None)
         import v12_review_shadows; review = v12_review_shadows.ReviewShadows(str(ROOT), market=market, engine=engine)
     except Exception:

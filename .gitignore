@@ -4,3 +4,7 @@ logs/
 webull_v12_data/
 __pycache__/
 *.pyc
+ai-key.dpapi
+ai-api-budget.*
+backups/
+*.zip

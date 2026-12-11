@@ -1,4 +1,4 @@
-"""HNI-45 (2026-12-03, the owner): stream data-stall restart, live chop->trend upgrade, true-session day high/low,
+"""HNI-45 (2026-12-03, Cole t1251u): stream data-stall restart, live chop->trend upgrade, true-session day high/low,
 stretch yardstick + breakout stand-down, counter-trend guard on trend days, live fill fix (resting entry)."""
 import sys, types, unittest
 from unittest import mock
@@ -71,8 +71,8 @@ class TrendUpgrade(unittest.TestCase):
         self.assertEqual(ev['day_type'], 'trend'); self.assertTrue(ev['upgraded']); self.assertFalse(ev['block'])
         self.assertEqual(ev['trend_dir'], 'up'); self.assertTrue(ev['upgrade_reason'])
         self.assertEqual(LR.chop_day_display(b, now)['label'], 'Day: Trend')
-        with mock.patch.object(LR, 'DAY_TREND_UPGRADE_ENABLED', False):   # ignored: fixed on
-            self.assertFalse(LR.chop_day_break_eval('PUT', b, None, now)['block'])
+        with mock.patch.object(LR, 'DAY_TREND_UPGRADE_ENABLED', False):
+            self.assertTrue(LR.chop_day_break_eval('PUT', b, None, now)['block'])
 
     def test_vwap_hold_upgrade(self):
         c = chop(60) + [700.0 + 0.06 * i for i in range(1, 75)]     # +4.4 pts (0.63%) held above VWAP > 60 bars, range < 1%
@@ -138,10 +138,9 @@ class Stretch(unittest.TestCase):
         sig = info['sig']; self.assertIn('NEW DAY HIGH', sig); self.assertIn('STRETCHED', sig)
         self.assertNotEqual(info.get('why'), 'stretched >4 ATR from VWAP')
         if side: self.assertIn('stood down', info.get('standdown', ''))
-        with mock.patch.object(LA, 'BREAKOUT_STANDDOWN', False):   # ignored: fixed on
+        with mock.patch.object(LA, 'BREAKOUT_STANDDOWN', False):
             side2, info2 = LA.gate_v1(today, [], price, (c[-1] + 0.05, 730.0), {})
-        self.assertTrue(LA.BREAKOUT_STANDDOWN)
-        self.assertEqual(side2, side)
+        self.assertIsNone(side2); self.assertIn(info2['why'], ('stretched >4 ATR from VWAP', 'RSI extreme in trade direction'))
 
     def test_breakout_momentum_rules(self):
         self.assertTrue(LA.breakout_momentum('NEW DAY HIGH being made now; momentum burst UP +2 ATR', 'CALL', None))
@@ -174,10 +173,9 @@ class CounterTrend(unittest.TestCase):
         self.assertIsNone(side)
         if 'counter-trend' not in info['why']:
             self.assertIn(info['why'], ('no/conflicting trigger',))
-        with mock.patch.object(LR, 'COUNTER_TREND_GUARD_ENABLED', False):   # ignored: fixed on
+        with mock.patch.object(LR, 'COUNTER_TREND_GUARD_ENABLED', False):
             _, info2 = LA.gate_v1(today, [], 738.2, (740.7, 733.1), self.up)
-        self.assertTrue(LR.COUNTER_TREND_GUARD_ENABLED)
-        self.assertEqual(info2.get('why', ''), info.get('why', ''))
+        self.assertNotIn('counter-trend', info2.get('why', ''))
 
 
 class FillFix(unittest.TestCase):
@@ -201,9 +199,9 @@ class FillFix(unittest.TestCase):
         self.assertNotIn('setup_expires_at', s)
         q = {'kind': 'buy', 'entry_deadline': 100.0, 'setup_expires_at': 100.0}
         with mock.patch.object(LR, 'FILL_FIX_LIVE_ENABLED', False), mock.patch.object(AE.BrokerEngine, 'send_order', return_value=True):
-            AE.Engine.send_order(e, '0DTE', q, 1.0, 98.0)   # ignored: fill fix is fixed on
-        self.assertEqual(q['entry_deadline'], 98.0 + LR.FILL_FIX_SHADOW_WINDOW_SECONDS)
-        self.assertEqual(q['setup_expires_at'], 98.0 + LR.FILL_FIX_SHADOW_WINDOW_SECONDS)
+            AE.Engine.send_order(e, '0DTE', q, 1.0, 98.0)
+        self.assertEqual(q['entry_deadline'], 100.0)
+        self.assertEqual(q['setup_expires_at'], 100.0)
         r = {'kind': 'buy', 'entry_deadline': 100.0, 'setup_expires_at': 100.0}
         with mock.patch.object(AE.BrokerEngine, 'send_order', return_value=False):
             AE.Engine.send_order(e, '0DTE', r, 1.0, 98.0)

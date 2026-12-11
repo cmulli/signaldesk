@@ -357,9 +357,3 @@ class GexShadow:
                   'delta_vs_live': round(spl - gross, 2) if _num(spl) and _num(gross) else None,
                   'real_reason': str(row.get('reason') or row.get('exit_reason') or ''), 'wall': ev.get('wall'),
                   'dist_to_wall_pct': ev.get('dist_pct'), 'why': ev.get('why')})
-
-import sys
-from v12_fixed_flags import lock
-lock(sys.modules[__name__], {
-    'LIVE_REACHABLE': False,
-})

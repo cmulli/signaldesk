@@ -126,17 +126,21 @@ def simulate(D, tr, reversal):
     """Exit of one trade under the profit lock (+ reversal exit if enabled)."""
     path, _ = path_for(D, tr)
     q = [x for x in D['oq'].get(tr['sym'], []) if tr['t0'] <= x[0]]
-    # What-if only: pass enabled= into the helpers. The live module flag stays frozen off.
-    p = {'entry': tr['entry'], 'side': tr['side'], 'peak_bid': 0, 'time': tr['t0']}
-    trig = None
-    for t, bid, mid in path:
-        if t > tr['t1']:
-            break
-        p['peak_bid'] = max(p['peak_bid'], bid)   # engine order: peak, track, lock, reversal
-        LR.reversal_track(p, mid, D['bars'], t, enabled=reversal)
-        why = LR.profit_lock_reason(p, bid) or LR.reversal_exit_reason(p, mid, bid, enabled=reversal)
-        if why:
-            trig = (t, why); break
+    saved = LR.REVERSAL_EXIT_ENABLED
+    LR.REVERSAL_EXIT_ENABLED = reversal
+    try:
+        p = {'entry': tr['entry'], 'side': tr['side'], 'peak_bid': 0, 'time': tr['t0']}
+        trig = None
+        for t, bid, mid in path:
+            if t > tr['t1']:
+                break
+            p['peak_bid'] = max(p['peak_bid'], bid)   # engine order: peak, track, lock, reversal
+            LR.reversal_track(p, mid, D['bars'], t)
+            why = LR.profit_lock_reason(p, bid) or LR.reversal_exit_reason(p, mid, bid)
+            if why:
+                trig = (t, why); break
+    finally:
+        LR.REVERSAL_EXIT_ENABLED = saved
     out = dict(tr, how='actual', sim_exit=tr['exit'], sim_t=tr['t1'], peak=p['peak_bid'])
     if trig and trig[0] < tr['t1']:
         f = fill_after(q, trig[0])

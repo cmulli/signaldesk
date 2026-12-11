@@ -14,7 +14,7 @@ Python used: `.venv` here, else `..\SignalDesk-SPY-Setup\.venv`.
 
 Desk: http://127.0.0.1:8780 on the PC; phone via Tailscale serve `http://<PC_TAILSCALE_NAME>:8780` (unchanged; proxies to 127.0.0.1:8780).
 
-## Remote diagnosis 
+## Remote diagnosis (HNIC)
 * `webull_v12_data\health.json` (every 15 s): process, stream connected + realtime/delayed verdict, last tick age,
   last AI call/result, open positions, broker emergency stops, last error, today's AI spend.
 * `webull_v12_data\errors.log` (512 KB x 3, rotated) - errors only.

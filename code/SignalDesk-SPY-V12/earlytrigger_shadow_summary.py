@@ -1,4 +1,4 @@
-"""AFTER-CLOSE, LOG-ONLY pricing of the EARLIER ENTRY TRIGGER shadow (added 2026-12-06, the owner OK 3:16 PM ET). Never trades, never calls the AI.
+"""AFTER-CLOSE, LOG-ONLY pricing of the EARLIER ENTRY TRIGGER shadow (added 2026-12-06, Cole OK 3:16 PM ET). Never trades, never calls the AI.
 
 Input : webull_v12_data/earlytrigger-shadow-DATE.jsonl (written live by v12_early_trigger_shadow.py) + events-DATE.jsonl.
 Method: same engine as chop_block_pricing.py / chase15_block_pricing.py. For every shadow trigger (one pretend 1-contract trade, the

@@ -101,18 +101,19 @@ class EarlyWake(unittest.TestCase):
             self.assertEqual(len(ev), 1)
             self.assertEqual(ev[0]['mode'], 'cap'); self.assertEqual(ev[0]['saved_seconds'], 0.0)
 
-    def test_early_wake_cannot_be_turned_off(self):
+    def test_old_behaviour_wakes_at_05_whenever_rest_lands(self):
         for rest_at in (3.3, 4.0):
-            wake, s, c = run_minute(self.start, rest_at=rest_at, flag_early=False)   # assignment is ignored (fixed on)
-            self.assertTrue(LR.AI_BAR_SETTLE_EARLY_WAKE_ENABLED)
-            self.assertEqual(wake, rest_at)
+            wake, s, c = run_minute(self.start, rest_at=rest_at, flag_early=False)
+            self.assertEqual(wake, 5.0)
             ev = s.drain_settle_events()[0]
-            self.assertEqual(ev['mode'], 'rest'); self.assertTrue(ev['early_wake_enabled'])
+            self.assertEqual(ev['mode'], 'cap'); self.assertFalse(ev['early_wake_enabled'])
+            self.assertEqual(ev['saved_seconds'], 0.0)
+            self.assertAlmostEqual(ev['would_save_seconds'], 5.0 - rest_at, places=1)   # shadow figure while the flag is off
 
     def test_bar_the_ai_gets_is_identical_to_today(self):
         early_wake, s1, c_early = run_minute(self.start, rest_at=3.6, flag_early=True)
-        old_wake, s2, c_old = run_minute(self.start, rest_at=3.6, flag_early=False)   # flag fixed on: same wake
-        self.assertEqual(early_wake, 3.6); self.assertEqual(old_wake, 3.6)
+        old_wake, s2, c_old = run_minute(self.start, rest_at=3.6, flag_early=False)
+        self.assertEqual(early_wake, 3.6); self.assertEqual(old_wake, 5.0)
         keys = ('ts', 'open', 'high', 'low', 'close', 'volume', 'source')
         a = {k: c_early['frames']['M1']['bars'][-1][k] for k in keys}
         b = {k: c_old['frames']['M1']['bars'][-1][k] for k in keys}
@@ -134,10 +135,9 @@ class EarlyWake(unittest.TestCase):
         self.assertFalse(T.rest_bar_landed(None, self.start + 1))
 
     def test_no_settle_after_cap_and_master_flag_off(self):
-        wake, s, c = run_minute(self.start, rest_at=None, settle=False)   # settle delay is fixed on: still waits to the 5 s cap
-        self.assertTrue(LR.AI_BAR_SETTLE_DELAY_ENABLED)
-        self.assertEqual(wake, 5.0)
-        self.assertEqual(len(s.drain_settle_events()), 1)
+        wake, s, c = run_minute(self.start, rest_at=None, settle=False)
+        self.assertEqual(wake, 0.0)
+        self.assertEqual(s.drain_settle_events(), [])
         LR.AI_BAR_SETTLE_DELAY_ENABLED = True; LR.AI_BAR_SETTLE_EARLY_WAKE_ENABLED = True
         for off in (5.0, 6.0, 30.0, 59.9):
             self.assertFalse(T.bar_settling(self.start + off))

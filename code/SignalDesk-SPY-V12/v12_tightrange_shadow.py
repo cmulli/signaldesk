@@ -143,9 +143,3 @@ class TightRangeShadow:
                   'delta_vs_live': round(spl - gross, 2) if _num(spl) and _num(gross) else None,
                   'real_reason': str(row.get('reason') or row.get('exit_reason') or ''), 'range60_pct': ev.get('range60_pct'),
                   'why': ev.get('why')})
-
-import sys
-from v12_fixed_flags import lock
-lock(sys.modules[__name__], {
-    'LIVE_REACHABLE': False,
-})

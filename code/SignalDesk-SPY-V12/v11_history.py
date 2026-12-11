@@ -6,7 +6,7 @@ from v11_rules import ET
 from v11_storage import append_json,read_bytes_shared
 
 _PAPER_ACCOUNT='<WEBULL_ACCOUNT_LAST4>'
-_PAPER_ACCOUNTS=(_PAPER_ACCOUNT,)
+_PAPER_ACCOUNTS=(_PAPER_ACCOUNT,'<PRE_RESET_ACCOUNT_LAST4>')  # 2026-11-29: account reset; keep pre-reset history visible
 
 def observation(s,now,installation):
     b=s.get('broker',{});a=b.get('balance',{});g=s.get('account_guard',{})
