@@ -140,6 +140,18 @@ SHADOW_EARLY_BURST_MIN = 0.25         # points inside the live 60 s window (live
 SHADOW_EARLY_BURST_EXTRA = (0.30,)    # more sizes logged beside it (same episode), costs nothing
 SHADOW_EARLY_FOLLOW_SECONDS = 180.0   # how long each shadow trigger is followed (did the live trigger / AI wake come, SPY path)
 SHADOW_EARLY_COOLDOWN_SECONDS = 180.0 # per side and size, like the live BURST_COOLDOWN
+# ---- 2026-12-13 earlier entry trigger LIVE (Cole OK Sun Dec 13 evening ET). Shadow Dec 7-11 at 0.25 pt: real entries woken a median 60-100 s sooner. ----
+# While flat in the entry window, a SPY burst of EARLY_TRIGGER_BURST_MIN points inside the 60 s burst window, BEFORE the old burst trigger
+# (max(0.40, 0.8 x M1 ATR14)) has fired for that move, also wakes the AI ('Setup forming: early_momentum_up/down'). It is only a wake-up:
+# the AI decision, gate-v1, anti-chase, chop-day filter, chase filter, counter-trend guard, zone checks and every exit are unchanged.
+# The old burst keeps its own cooldown and still fires exactly as before (an early wake never consumes or overwrites it).
+# The earlier-trigger shadow above keeps logging, and its follow-up rows record when the OLD burst would have fired (live vs old score).
+EARLY_TRIGGER_LIVE = True             # False = exact old trigger behaviour (next start)
+EARLY_TRIGGER_BURST_MIN = 0.25        # points in the 60 s window (the scored shadow size)
+EARLY_TRIGGER_COOLDOWN_SECONDS = 180.0  # per side, separate from the old BURST_COOLDOWN (same as the shadow)
+# ---- 2026-12-13 GEX wall entry shadow OFF (Cole OK Sun Dec 13 evening ET; -$131 since Dec 8). v12_gex_shadow.py writes no gex_entry/gex_compare rows.
+# The Cboe GEX level fetch keeps running only because the wall-bounce shadow (SHADOW_WALLBOUNCE_ENABLED, default on) reads those walls.
+SHADOW_GEX_ENABLED = False
 # ---- 2026-12-06 review shadows (Cole OK 4:10 PM ET). LOG ONLY: v12_review_shadows.py, never changes an entry, exit, order or trigger.
 # Each writes webull_v12_data/<name>-shadow-YYYY-MM-DD.jsonl; score with: python review_shadows_summary.py [YYYY-MM-DD]. False = off (next start).
 SHADOW_TREND_STOP_ENABLED = False     # trendstop: with-trend trades on a TREND day get the SPY structure stop this much further away

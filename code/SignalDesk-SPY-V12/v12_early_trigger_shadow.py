@@ -263,5 +263,10 @@ class EarlyTriggerShadow:
 
 def identity():
     enabled, mins, follow, cool = config()
-    return {'enabled': enabled, 'thresholds': list(mins), 'follow_s': follow, 'cooldown_s': cool, 'live_reachable': LIVE_REACHABLE,
+    try:
+        import v12_local_rules as lr
+        live = bool(getattr(lr, 'EARLY_TRIGGER_LIVE', False))
+    except Exception:
+        live = False
+    return {'enabled': enabled, 'early_trigger_live': live, 'thresholds': list(mins), 'follow_s': follow, 'cooldown_s': cool, 'live_reachable': LIVE_REACHABLE,
             'mode': 'shadow (log only; no AI call, no order)'}

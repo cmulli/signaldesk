@@ -1,5 +1,20 @@
 # SignalDesk V12 Changelog
 
+## 2026-12-13 (owner's desk)
+
+Cole's PC desk as of Sun Dec 13, 2026, 7:17 PM ET.
+
+### Earlier entry trigger live, GEX wall shadow off
+- **Earlier entry trigger is LIVE** (`v12_triggers.py`, `v12_local_rules.EARLY_TRIGGER_LIVE = True`, `EARLY_TRIGGER_BURST_MIN = 0.25`, `EARLY_TRIGGER_COOLDOWN_SECONDS = 180`). While flat in the entry window, a 0.25 pt SPY move inside 60 s, before the old burst (max(0.40, 0.8 x M1 ATR14)) has fired, wakes the AI as `early_momentum_up/down`. All AI and engine gates and all exits are unchanged. The old burst keeps its own cooldown. Set `EARLY_TRIGGER_LIVE = False` for the exact old behaviour.
+- **GEX wall entry shadow OFF** (`SHADOW_GEX_ENABLED = False`). `v12_gex_shadow.py` keeps fetching the walls only for the wall-bounce shadow.
+- `earlytrigger_shadow_summary.py` prices early-woken live entries against the old trigger time. The startup config row shows the new flags. `v12_early_trigger_shadow.identity()` reports `early_trigger_live`.
+- Tests: new `test_v12_early_trigger_live.py` (13). `test_v12_gex_shadow` and `test_v12_early_trigger_shadow` were adjusted.
+- Doc: `V12_CHANGELOG_20261213_early_trigger_live.md`.
+
+Files changed vs the 2026-12-10 mirror: SPY_V12_TRADER.py, v12_local_rules.py, v12_triggers.py, v12_gex_shadow.py, v12_early_trigger_shadow.py, earlytrigger_shadow_summary.py, test_v12_gex_shadow.py, test_v12_early_trigger_shadow.py. New: test_v12_early_trigger_live.py, V12_CHANGELOG_20261213_early_trigger_live.md.
+
+Same method as 20261210: the desk-tree was copied from github-mirror-20261210 (the PC was unchanged since that build: all 195 code files re-hashed and identical, the 11 sanitized files unchanged on the PC), and the 10 changed or new files were overlaid straight from the PC desk. They were scanned: no account last-4, tailnet, user path, keys or emails.
+
 ## 2026-12-10 (owner's desk)
 
 The repository mirrors the owner's own PC desk exactly, as of December 10, 2026.

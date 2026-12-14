@@ -82,6 +82,14 @@ class Strict:
 
 
 class Logging(unittest.TestCase):
+    def setUp(self):   # 2026-12-13: the shipped switch is OFF; these tests exercise the module itself with it on
+        import v12_local_rules as LR
+        self._gex = getattr(LR, 'SHADOW_GEX_ENABLED', None); LR.SHADOW_GEX_ENABLED = True
+
+    def tearDown(self):
+        import v12_local_rules as LR
+        LR.SHADOW_GEX_ENABLED = self._gex
+
     def rows(self, d):
         out = []
         for p in glob.glob(os.path.join(d, 'webull_v12_data', 'gex-shadow-*.jsonl')):

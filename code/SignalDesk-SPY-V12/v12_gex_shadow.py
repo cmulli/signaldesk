@@ -13,7 +13,8 @@ would_block = True when buying PUTS with SPY at/just above the put wall (0 <= pr
 with SPY at/just below the call wall (0 <= call_wall - price <= 0.15%).
 Rows: gex_entry, gex_compare (real_pl, shadow_pl = 0 if flagged else real, delta_vs_live = -(P/L of flagged trades)), gex_levels, gex_error.
 Score after the close:  python review_shadows_summary.py [YYYY-MM-DD ...]
-Switch: v12_local_rules.SHADOW_GEX_ENABLED (missing = on; False = off at the next start).
+Switch: v12_local_rules.SHADOW_GEX_ENABLED (missing = on; False = off at the next start). OFF since 2026-12-13: no entry rows; the
+level fetch (gex_levels rows + gex-levels cache) keeps running only while the wall-bounce shadow is on.
 """
 import datetime as dt, json, math, os, re, threading, time
 
@@ -209,8 +210,17 @@ def fetch_chain(url=URL, timeout=30):
         return json.loads(r.read().decode('utf-8'))
 
 
+def levels_for_wallbounce():
+    """2026-12-13: keep fetching the walls (no gex_entry/gex_compare rows) while the wall-bounce shadow is on, since it reads them."""
+    try:
+        import v12_local_rules as lr
+        return bool(getattr(lr, 'SHADOW_WALLBOUNCE_ENABLED', True))
+    except Exception:
+        return False
+
+
 def identity():
-    return {'gex': enabled(), 'source': 'Cboe delayed SPY chain (open interest + gamma)', 'refresh_seconds': REFRESH_SECONDS, 'near_pct': NEAR_PCT,
+    return {'gex': enabled(), 'levels_for_wallbounce': levels_for_wallbounce(), 'source': 'Cboe delayed SPY chain (open interest + gamma)', 'refresh_seconds': REFRESH_SECONDS, 'near_pct': NEAR_PCT,
             'horizon_days': HORIZON_DAYS, 'live_reachable': LIVE_REACHABLE,
             'file': 'webull_v12_data/gex-shadow-YYYY-MM-DD.jsonl', 'levels_file': 'webull_v12_data/gex-levels-YYYY-MM-DD.json',
             'mode': 'shadow (log only; never blocks or changes a live entry)'}
@@ -241,7 +251,7 @@ class GexShadow:
         self.fetcher = fetcher or fetch_chain
         self.open = {}; self.errors = 0; self.levels = None; self.levels_at = None; self._err_seen = set(); self._stop = threading.Event()
         self.thread = None
-        if not enabled(): return
+        if not enabled() and not levels_for_wallbounce(): return   # 2026-12-13: entry shadow off; levels still fetched for the wall-bounce shadow
         now = clock()
         self.log({'event': 'gex_init', 'time': now, 'time_et': et_text(now), 'shadow': KIND, 'identity': identity()})
         self._load_cache()

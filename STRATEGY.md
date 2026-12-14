@@ -94,15 +94,15 @@ A free local watcher checks every SPY tick (about 5 per second). The AI is only 
 - There is no daily loss limit and no trade-count limit.
 
 ## 7. Shadow rules (log only, never trade)
-**Trend-day wider stop** (`trendstop`) and **quiet-tape** (`quiettape`) are **off** (`SHADOW_TREND_STOP_ENABLED = False`, `SHADOW_QUIET_TAPE_ENABLED = False`). Both were switched off on Dec 10, 2026. They are log-only and have been losing since Dec 7, so the desk does not write those two logs. Every other shadow below is on and writes `webull_v12_data\<name>-shadow-YYYY-MM-DD.jsonl`. None can place, cancel or block an order.
-- **Earlier entry trigger** (`earlytrigger`): logs when SPY moves 0.25 (and 0.30) point inside 60 s before the live burst trigger (0.40 or more) fires, with the later outcome.
+**Trend-day wider stop** (`trendstop`) and **quiet-tape** (`quiettape`) are **off** (`SHADOW_TREND_STOP_ENABLED = False`, `SHADOW_QUIET_TAPE_ENABLED = False`). Both were switched off on Dec 10, 2026. They are log-only and have been losing since Dec 7, so the desk does not write those two logs. **GEX wall entry** (`gex`) is also **off** as of Dec 13, 2026. Every other shadow below is on and writes `webull_v12_data\<name>-shadow-YYYY-MM-DD.jsonl`. None can place, cancel or block an order.
+- **Earlier entry trigger** (`earlytrigger`): **live as of Dec 13, 2026** (`EARLY_TRIGGER_LIVE = True`). While flat in the entry window, a 0.25 pt SPY move inside 60 s, before the old burst (0.40 or more) has fired, wakes the AI as `early_momentum_up/down`. All gates and exits are unchanged. The shadow still logs that wake against the old trigger time. Set `EARLY_TRIGGER_LIVE = False` for the old behaviour.
 - **Trend-day wider stop** (`trendstop`): **off.** With-trend trades on a Trend day would get the SPY structure stop 0.5 point further away.
 - **Quiet-tape check** (`quiettape`): **off.** Would skip new entries while the range since 09:30 is under 0.6% of price.
 - **SPY trail** (`spytrail`): after the +20% arm, sell on a 1.0-point SPY retrace (or the bid 25% off its peak).
 - **1-minute-close trail** (`closetrail`): the live 15% trail level, but only on the last option bid of a minute (or at once if the bid is 25% off its peak).
 - **Fill-fix shadow** (`fillfix`).
 - **Tight-range entry** (`tightrange`): from 12:00 ET, if the last 60 M1 bars' range is under 0.40% of price, a new entry would need a close beyond the prior 60-bar low (put) or high (call).
-- **GEX wall entry** (`gex`): gamma-exposure walls and flip level from public Cboe delayed SPY option data (one fetch about every 30 min, background thread, failures ignored), logged against live setups.
+- **GEX wall entry** (`gex`): **off** as of Dec 13, 2026 (`SHADOW_GEX_ENABLED = False`). No entry rows. The desk still fetches the gamma-exposure walls (public Cboe delayed SPY option data, about every 30 min) because the wall-bounce shadow reads them.
 - **Day-tag / old-tag** (`daytag`, `oldtag`): the EM day tag next to the old fixed-limit tag, with the dollar difference.
 - **Alternative trails** (`trail30`, `cheaptrail`): +30% arm / 15% giveback; entries under $1.50 use 30/25.
 - **Wall-bounce** (`wallbounce`): pretend trades off the 0DTE GEX walls.

@@ -184,6 +184,8 @@ class Scheduler:
         self.pending_burst = None       # (reason, latched_at)
         self.ticks = []                 # (t, mid) over the last BURST_WINDOW seconds
         self.last_burst = {1: 0.0, -1: 0.0}
+        self.last_early = {1: 0.0, -1: 0.0}   # 2026-12-13 early trigger (v12_local_rules.EARLY_TRIGGER_LIVE), own cooldown
+        self.early_fires = 0
         self.m1_ts = None
         self.m1_stats = (None, 0)       # (atr, failed_breaks) for the current completed M1 history
         self.chop = False
@@ -294,7 +296,7 @@ class Scheduler:
         if br and now is not None:
             self.pending_m1 = (('%s' % br[0], br[1]), now)
 
-    def _burst(self, mid, now):
+    def _burst(self, mid, now, flat=False):
         self.ticks.append((now, mid))
         cut = now - BURST_WINDOW
         while self.ticks and self.ticks[0][0] < cut:
@@ -308,6 +310,35 @@ class Scheduler:
             if move >= need and now - self.last_burst[side] >= BURST_COOLDOWN:
                 self.last_burst[side] = now
                 self.pending_burst = ((('momentum_up' if side == 1 else 'momentum_down'), round(move, 2)), now)
+        if flat:
+            self._early(mid, now, lo, hi)
+
+    def _early(self, mid, now, lo, hi):
+        """2026-12-13 EARLIER ENTRY TRIGGER, LIVE (v12_local_rules.EARLY_TRIGGER_LIVE; False = this returns at once = old behaviour).
+        Same rule as the scored shadow (v12_early_trigger_shadow.BurstCore.check, 0.25 pt): flat, inside the entry window, the old burst
+        has NOT fired for this side within BURST_WINDOW, the 60 s move reached EARLY_TRIGGER_BURST_MIN, own per-side cooldown. Latches the
+        same pending_burst slot the old burst uses (so chop skip, bar settle, FLAT_SETUP_MIN_GAP and every engine/AI gate apply unchanged),
+        but never overwrites a fresh old burst and never touches last_burst, so every old burst wake still happens."""
+        try:
+            import v12_local_rules as local_rules
+            if not getattr(local_rules, 'EARLY_TRIGGER_LIVE', False):
+                return
+            thr = float(getattr(local_rules, 'EARLY_TRIGGER_BURST_MIN', 0.25))
+            cool = float(getattr(local_rules, 'EARLY_TRIGGER_COOLDOWN_SECONDS', 180.0))
+            if thr <= 0 or not in_entry_window(now):
+                return
+        except Exception:
+            return
+        for side, move in ((1, mid - lo), (-1, hi - mid)):
+            if now - self.last_burst[side] <= BURST_WINDOW:
+                continue            # the old burst fired on/inside this move: it already woke (or is waking) the AI
+            p = self.pending_burst
+            if p and not str(p[0][0]).startswith('early_') and now - p[1] <= PENDING_TTL:
+                continue            # never replace a fresh old burst wake
+            if move >= thr - 1e-9 and now - self.last_early[side] >= cool:
+                self.last_early[side] = now
+                self.early_fires += 1
+                self.pending_burst = ((('early_momentum_up' if side == 1 else 'early_momentum_down'), round(move, 2)), now)
 
     def flat_reason(self, now, spy, context, vwap, opening_range):
         mid = _mid(spy)
@@ -316,7 +347,7 @@ class Scheduler:
         # Latch crosses/breakouts/bursts on every tick so a gap cannot erase them.
         self._observe(mid, vwap, context, now)
         self._m1_update(context, now)
-        self._burst(mid, now)
+        self._burst(mid, now, flat=True)
         if self._settle_wait(now, context):
             return None   # 2026-11-19: latched events wait (PENDING_TTL) until the corrected M1 bar has landed (2026-12-06: or :05)
         gap = now - self.last_call

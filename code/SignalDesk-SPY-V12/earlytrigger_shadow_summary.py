@@ -200,6 +200,19 @@ def run_day(day, folder=DATA, shadow_file=None, thr=None, write=True, entry_late
                 rr['status'] = 'skipped'
         else:
             rr['status'] = 'no_earlier_shadow'
+        if 'early_momentum' in (trig or ''):   # 2026-12-13 LIVE early trigger woke this entry: price it against the OLD burst time
+            fs = [f for (ep, th), f in fups.items() if th == thr and f.get('side') == side and isinstance(f.get('shadow_time'), (int, float))
+                  and t_req - 30 <= f['shadow_time'] <= t_req + 5]
+            f = min(fs, key=lambda f: abs(f['shadow_time'] - t_req)) if fs else None
+            rr['early_live'] = True
+            if f and f.get('live_burst_fired') and isinstance(f.get('live_burst_after_s'), (int, float)):
+                t_old = f['shadow_time'] + f['live_burst_after_s']
+                x = price_entry(D, day, sym, side, t_req + entry_latency); y = price_entry(D, day, sym, side, t_old + entry_latency)
+                rr['old_trigger_after_s'] = round(t_old - t_req, 1)
+                if x['status'] == 'priced' and y['status'] == 'priced':
+                    rr.update(pnl_live_early=x['pretend_pnl'], pnl_old_timing=y['pretend_pnl'], live_vs_old_delta=round(x['pretend_pnl'] - y['pretend_pnl'], 2))
+            elif f:
+                rr['old_trigger_never'] = True   # the old burst never fired inside FOLLOW_S: an entry only the early trigger made
         real_rows.append(rr)
     out += real_rows
     trig = [r for r in out if r['type'] == 'trigger']
@@ -234,6 +247,13 @@ def run_day(day, folder=DATA, shadow_file=None, thr=None, write=True, entry_late
                                  'earlier entry %+.0f$; %d shadow-only triggers (%d false starts) %+.0f$; %d triggers skipped for missing quotes.'
                                  % (thr or 0, verb, abs(summary['net_estimate']), day, len(rp), len(real_rows), summary['real_median_lead_s'], summary['real_median_spy_pts_given_up'],
                                     real_delta, len(only), summary['false_starts'], only_pnl, summary['skipped_no_quotes']))
+    el = [r for r in real_rows if r.get('early_live')]
+    if el:
+        paired = [r for r in el if 'live_vs_old_delta' in r]; only_e = [r for r in el if r.get('old_trigger_never')]
+        summary.update(early_live_entries=len(el), early_live_paired=len(paired), early_live_vs_old_delta=round(sum(r['live_vs_old_delta'] for r in paired), 2),
+                       early_only_entries=len(only_e), early_only_real_gross=round(sum((r.get('real_gross') or 0) for r in only_e), 2))
+        summary['scorecard_line'] += (' LIVE early trigger: %d entries woken early; %d paired with the old trigger time %+.0f$; %d the old trigger never woke for, real %+.0f$.'
+                                      % (len(el), len(paired), summary['early_live_vs_old_delta'], len(only_e), summary['early_only_real_gross']))
     if write:
         base_p = os.path.join(folder, 'earlytrigger-pricing-%s' % day)
         for ext, payload in (('.jsonl', '\n'.join(json.dumps(r) for r in out + [summary]) + '\n'), ('.json', json.dumps(summary, indent=1) + '\n')):

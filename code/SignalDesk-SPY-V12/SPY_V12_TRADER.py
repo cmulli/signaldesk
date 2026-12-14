@@ -346,6 +346,8 @@ def main(dry_run=False, seconds=0):
                          'ai_bar_settle_delay': v12_local_rules.AI_BAR_SETTLE_DELAY_ENABLED, 'ai_bar_settle_seconds': v12_local_rules.AI_BAR_SETTLE_SECONDS,
                          'ai_bar_settle_early_wake': getattr(v12_local_rules, 'AI_BAR_SETTLE_EARLY_WAKE_ENABLED', False),
                          'shadow_early_trigger': getattr(v12_local_rules, 'SHADOW_EARLY_TRIGGER_ENABLED', False),
+                         'early_trigger_live': getattr(v12_local_rules, 'EARLY_TRIGGER_LIVE', False), 'early_trigger_burst_min': getattr(v12_local_rules, 'EARLY_TRIGGER_BURST_MIN', None),
+                         'shadow_gex': getattr(v12_local_rules, 'SHADOW_GEX_ENABLED', True),
                          'entry_zone_tolerance': v12_local_rules.ENTRY_ZONE_TOLERANCE_ENABLED, 'entry_zone_favorable_tol': v12_local_rules.ENTRY_ZONE_FAVORABLE_TOL,
                          'entry_zone_adverse_tol': v12_local_rules.ENTRY_ZONE_ADVERSE_TOL, 'entry_zone_cap_adjust': v12_local_rules.ENTRY_ZONE_CAP_ADJUST,
                          'reversal_exit': v12_local_rules.REVERSAL_EXIT_ENABLED, 'reversal_exit_arm': v12_local_rules.REVERSAL_EXIT_ARM,

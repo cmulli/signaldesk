@@ -216,7 +216,8 @@ class TestLiveUntouched(Base):
     def test_live_constants_and_scheduler_source_unchanged(self):
         self.assertEqual((T.BURST_MIN, T.BURST_ATR, T.BURST_WINDOW, T.BURST_COOLDOWN), (0.40, 0.8, 60.0, 180.0))
         src = (HERE / 'v12_triggers.py').read_text(encoding='utf-8')
-        self.assertNotIn('early_trigger', src)
+        # 2026-12-13: the earlier trigger is now live in v12_triggers (EARLY_TRIGGER_LIVE), but the shadow module and its flags stay out of it
+        self.assertNotIn('import v12_early_trigger_shadow', src)
         self.assertNotIn('SHADOW_EARLY', src)
 
     def test_shadow_module_has_no_order_or_ai_path(self):
