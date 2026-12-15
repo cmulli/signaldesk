@@ -497,10 +497,20 @@ class LocalRulesInEngine(unittest.TestCase):
         self.assertFalse(p.get('exit_reason'))
 
 
+def _old_trail_arm(fn):   # 2026-12-16: the live trail is 30/15 (TRAIL30_LIVE); this test checks the old +20/15 mechanics
+    import functools, v12_local_rules as _LR
+    @functools.wraps(fn)
+    def w(*a, **k):
+        old = _LR.OPTION_TRAIL_ARM; _LR.OPTION_TRAIL_ARM = 0.20
+        try: return fn(*a, **k)
+        finally: _LR.OPTION_TRAIL_ARM = old
+    return w
+
+
 class OptionTrail(unittest.TestCase):
     """V12.3 option trail (2026-11-18, Cole's variant A): arm +20%, sell 15% off the peak bid."""
     def test_config(self):
-        self.assertEqual((LR.OPTION_TRAIL_ENABLED, LR.OPTION_TRAIL_ARM, LR.OPTION_TRAIL_GIVEBACK), (True, 0.20, 0.15))
+        self.assertEqual((LR.OPTION_TRAIL_ENABLED, LR.OPTION_TRAIL_ARM, LR.OPTION_TRAIL_GIVEBACK), (True, 0.30, 0.15))   # 2026-12-16 trail 30/15 live
 
     def test_no_fire_before_arm(self):
         p = {'entry': 2.00, 'peak_bid': 2.38}            # +19%: not armed
@@ -509,6 +519,7 @@ class OptionTrail(unittest.TestCase):
         self.assertEqual(LR.option_trail_reason({'entry': 0, 'peak_bid': 3}, 1), '')
         self.assertEqual(LR.option_trail_reason(p, None), '')
 
+    @_old_trail_arm
     def test_arms_and_fires_at_15pct_off_peak(self):
         p = {'entry': 2.00, 'peak_bid': 2.40}            # exactly +20%: armed; floor 2.04
         self.assertEqual(LR.option_trail_reason(p, 2.05), '')
@@ -527,6 +538,7 @@ class OptionTrail(unittest.TestCase):
         finally:
             LR.OPTION_TRAIL_ENABLED = old
 
+    @_old_trail_arm
     def test_interplay_with_profit_lock(self):
         # peak +40%: lock floor 2.40 is above trail floor 2.38 -> the lock fires first
         p = {'entry': 2.00, 'peak_bid': 2.80}

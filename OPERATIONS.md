@@ -31,7 +31,7 @@ This is written for a **brand-new Grok Bot** running a fresh SignalDesk install 
 ### R3. Every 15 minutes, 9:00 AM–3:45 PM: health and trade report
 > Every 15 minutes from 9:00 AM to 3:45 PM ET on weekdays, starting exactly on the quarter hour, read `webull_v12_data\health.json` and the trades list in `webull_v12_data\desk.json` on my PC. Compare with the last check:
 > - For **every trade closed since the last check**, message me the contract, entry and exit price and time, peak bid, P&L in $, and exit reason (trail / profit lock / structure stop / AI reversal / emergency stop / session).
-> - For a **new open position**, send the contract, entry, current bid, trail arm price (entry × 1.20), current trail stop (85% of peak once armed), AI stop level vs SPY, and the emergency stop.
+> - For a **new open position**, send the contract, entry, current bid, trail arm price (entry × 1.30), current trail stop (85% of peak once armed), AI stop level vs SPY, and the emergency stop.
 > - Report any problem: stream delayed or quote age > 5 s, broker errors, AI unavailable, a `review_required` reconciliation flag, or the process down.
 >
 > Include day totals (trades, gross P&L) when anything changed. **If nothing changed and all is healthy, say nothing.** In the first check after the open (9:30–9:35), also report the quote age. Never change code during market hours. If the desk crashes, restart it (it re-verifies stops on start) and tell me.

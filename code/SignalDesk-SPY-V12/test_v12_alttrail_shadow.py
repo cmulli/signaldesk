@@ -6,6 +6,16 @@ HERE = Path(__file__).resolve().parent
 def at(h, m, s=0): return dt.datetime(2026, 12, 8, h, m, s, tzinfo=ET).timestamp()
 
 
+def _old_trail_arm(fn):   # 2026-12-16: the live trail is 30/15 (TRAIL30_LIVE); this test checks the old +20/15 mechanics
+    import functools, v12_local_rules as _LR
+    @functools.wraps(fn)
+    def w(*a, **k):
+        old = _LR.OPTION_TRAIL_ARM; _LR.OPTION_TRAIL_ARM = 0.20
+        try: return fn(*a, **k)
+        finally: _LR.OPTION_TRAIL_ARM = old
+    return w
+
+
 class M:
     def __init__(self): self.market = {'options': {}, 'spy': {'bid': 720.0, 'ask': 720.02, 'received': 0}}
     def q(self, sym, bid, t): self.market['options'][sym] = {'symbol': sym, 'bid': bid, 'ask': bid + 0.01, 'received': t, 'delay': 0, 'bid_size': 5}
@@ -38,6 +48,7 @@ class Alt(unittest.TestCase):
         self.assertEqual(A.trail_params('cheaptrail', 1.0, c)[:3], (0.30, 0.25, True))
         self.assertFalse(A.trail_params('cheaptrail', 1.8, c)[2])
 
+    @_old_trail_arm
     def test_trail30_holds_past_live_trail_exit_then_sells_on_its_own_trail(self):
         # entry 1.00: peak 1.25 (+25%) then 1.06 -> live 20/15 trail sold (1.25*0.85=1.0625); shadow trail30 not armed (< +30%)
         d, sh, m, sym = self.run_trade(1.00, [(1, 1.10), (2, 1.25), (3, 1.06)])

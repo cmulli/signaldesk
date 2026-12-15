@@ -40,7 +40,7 @@ default is in V12_CHANGELOG_20261116.md (replay of 2026-11-16 plus 15 earlier da
    runners are trailed by the lock, not cut by a normal pullback. Evidence and the
    replay table: V12_CHANGELOG_20261118_reversal.md / replay_reversal_exit.py.
 7. Option trail (added 2026-11-18 15:40, ON, Cole's variant A): once the held option's peak bid
-   reached entry x (1 + OPTION_TRAIL_ARM) (+20%), sell if the bid falls to peak x (1 -
+   reached entry x (1 + OPTION_TRAIL_ARM) (+30% since 2026-12-16, TRAIL30_LIVE; was +20%), sell if the bid falls to peak x (1 -
    OPTION_TRAIL_GIVEBACK) (15% off the peak). An extra exit on top of everything else: whichever
    of AI exit / structure stop / profit lock / trail fires first wins. Same bid + peak source as
    the profit lock. Evidence: V12_CHANGELOG_20261118_trail.md.
@@ -64,7 +64,10 @@ PROFIT_LOCK_ACTIVATE = 0.40
 PROFIT_LOCK_GIVEBACK = 0.35   # 2026-12-07 5:01 PM ET go-live (Cole "Whatever you recommend"): lock still arms at +40%, now sells after a 35% giveback of the gain (was 50%). Replay Dec 2-7 +$25
 
 OPTION_TRAIL_ENABLED = True    # 2026-11-18 15:40: Cole's variant A, layered on top of the AI exits / structure stop / estop / profit lock
-OPTION_TRAIL_ARM = 0.20        # arms once the held option's peak bid has reached entry x 1.20
+# ---- 2026-12-16 trail 30/15 LIVE (Cole OK Tue Dec 15 6:19 PM ET). Scored log-only shadow v12_alttrail_shadow 'trail30' Dec 9-15: +$433, 12 changed exits.
+# Only the arm level moves (+20% -> +30%). The 15% giveback, profit lock (+40% / 35%), structure stop, -50% stop and AI exits are unchanged.
+TRAIL30_LIVE = True            # False = old live trail +20/15 (next start)
+OPTION_TRAIL_ARM = 0.30 if TRAIL30_LIVE else 0.20   # arms once the held option's peak bid has reached entry x 1.30 (x 1.20 when TRAIL30_LIVE is False)
 OPTION_TRAIL_GIVEBACK = 0.15   # then sells if the bid falls to peak_bid x (1 - 0.15)
 
 AI_EXIT_MIN_HOLD_SECONDS = 0

@@ -19,6 +19,16 @@ def bars(closes, start=None, spread=0.05):
     return [{'ts': start + 60 * i, 'open': c, 'high': c + spread, 'low': c - spread, 'close': c, 'volume': 1000.0} for i, c in enumerate(closes)]
 
 
+def _old_trail_arm(fn):   # 2026-12-16: the live trail is 30/15 (TRAIL30_LIVE); this test checks the old +20/15 mechanics
+    import functools, v12_local_rules as _LR
+    @functools.wraps(fn)
+    def w(*a, **k):
+        old = _LR.OPTION_TRAIL_ARM; _LR.OPTION_TRAIL_ARM = 0.20
+        try: return fn(*a, **k)
+        finally: _LR.OPTION_TRAIL_ARM = old
+    return w
+
+
 class Strict:
     """An engine that fails the test if the shadows touch it at all."""
     def __getattr__(self, name): raise AssertionError('review shadows touched engine.%s' % name)
@@ -80,6 +90,7 @@ class Flags(unittest.TestCase):
 class TrendStop(unittest.TestCase):
     def setUp(self):   # the trendstop shadow is off on the desk since 2026-12-10; its scoring math is still tested with it on
         p = mock.patch.object(LR, 'SHADOW_TREND_STOP_ENABLED', True); p.start(); self.addCleanup(p.stop)
+    @_old_trail_arm
     def test_with_trend_structure_stop_keeps_holding_with_wider_stop(self):
         fx = Fx(TREND_UP, at(10, 10, 6)); fx.spy(101.2); fx.quote(CALL, 2.00)
         fx.buy(CALL, 'CALL', 2.00, 101.00)

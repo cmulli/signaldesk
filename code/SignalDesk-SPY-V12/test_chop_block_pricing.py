@@ -23,12 +23,23 @@ def run(events):
     r = C.run_day(DAY, folder=d)
     return r, d
 
+def _old_trail_arm(fn):   # 2026-12-16: the live trail is 30/15 (TRAIL30_LIVE); this test checks the old +20/15 mechanics
+    import functools, v12_local_rules as _LR
+    @functools.wraps(fn)
+    def w(*a, **k):
+        old = _LR.OPTION_TRAIL_ARM; _LR.OPTION_TRAIL_ARM = 0.20
+        try: return fn(*a, **k)
+        finally: _LR.OPTION_TRAIL_ARM = old
+    return w
+
+
 class T(unittest.TestCase):
     CALL = 'SPY261202C00739000'
     def base(self):
         t = ts(11, 0)
         return [spy(t - 5, 739.5), block(t, 'CALL', self.CALL, 738.9), oq(t + 10, self.CALL, 1.00, 1.10), spy(t + 10, 739.5)]
 
+    @_old_trail_arm
     def test_trail_exit_uses_live_rules_and_ask_entry(self):
         t = ts(11, 0)
         ev = self.base() + [oq(t + 40, self.CALL, 1.40, 1.50), spy(t + 40, 739.6), oq(t + 70, self.CALL, 1.19, 1.25)]  # peak 1.40 -> 1.19 is 15%
@@ -69,7 +80,7 @@ class T(unittest.TestCase):
         self.assertEqual(rows[0]['stop_source'], 'proxy'); self.assertAlmostEqual(rows[0]['stop_spy_used'], 738.0 - C.PROXY_STOP_DIST)
 
     def test_rules_come_from_live_module(self):
-        self.assertEqual((LR.OPTION_TRAIL_ARM, LR.OPTION_TRAIL_GIVEBACK, LR.PROFIT_LOCK_ACTIVATE, LR.PROFIT_LOCK_GIVEBACK), (0.20, 0.15, 0.40, 0.35))
+        self.assertEqual((LR.OPTION_TRAIL_ARM, LR.OPTION_TRAIL_GIVEBACK, LR.PROFIT_LOCK_ACTIVATE, LR.PROFIT_LOCK_GIVEBACK), (0.30, 0.15, 0.40, 0.35))   # 2026-12-16 trail 30/15 live
 
 if __name__ == '__main__':
     unittest.main()

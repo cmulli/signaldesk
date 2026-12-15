@@ -1,6 +1,6 @@
 # SignalDesk SPY V12: Setup Guide (fresh Windows PC, new Webull account)
 
-This is the setup guide for the SignalDesk SPY V12 desk on the owner's Windows PC (code as of December 13, 2026). The repository matches that desk. It has no keys, tokens, account numbers, or trade history. Follow the steps in order. Budget about 2 hours, plus 1–2 business days if Webull's production API approval is still needed.
+This is the setup guide for the SignalDesk SPY V12 desk on the owner's Windows PC (code as of December 15, 2026). The repository matches that desk. It has no keys, tokens, account numbers, or trade history. Follow the steps in order. Budget about 2 hours, plus 1–2 business days if Webull's production API approval is still needed.
 
 > **Safety first.** V12 is **paper only**. The Webull host is hard-coded to the sandbox (`api.sandbox.webull.com`), and the trader refuses to start against anything else. Nothing in this guide turns on live trading.
 
@@ -103,7 +103,7 @@ ollama list            :: must show qwen3:4b-instruct
 ```bat
 cd <INSTALL_DIR>\SignalDesk-SPY-V12
 Save-Paper-Keys.cmd        :: paste the PAPER App Key, then App Secret (input is hidden). Writes .env
-.venv\Scripts\python.exe -m unittest test_v12 test_v12_local_bridge test_v12_local_only test_v12_option_watch test_v12_ollama_guard test_v11 test_v12_hni36_fixes test_v12_hni38_39 test_v12_hni43_chase15 test_v12_hni45 test_v12_bar_early_wake test_v12_early_trigger_shadow test_v12_early_trigger_live test_v12_review_shadows test_earlytrigger_shadow_summary test_chop_block_pricing test_v12_tightrange_shadow test_v12_gex_shadow test_v12_option_flow_log test_v12_wallbounce_shadow test_v12_alttrail_shadow test_v12_daytag_shadow test_v12_daytag_live test_v12_fasttag_shadow test_v12_entryq_shadow test_v12_gex_shadow test_v12_option_flow_log test_v12_wallbounce_shadow test_v12_alttrail_shadow test_v12_daytag_shadow test_v12_daytag_live
+.venv\Scripts\python.exe -m unittest test_v12 test_v12_local_bridge test_v12_local_only test_v12_option_watch test_v12_ollama_guard test_v11 test_v12_hni36_fixes test_v12_hni38_39 test_v12_hni43_chase15 test_v12_hni45 test_v12_bar_early_wake test_v12_early_trigger_shadow test_v12_early_trigger_live test_v12_trail30_live test_v12_review_shadows test_earlytrigger_shadow_summary test_chop_block_pricing test_v12_tightrange_shadow test_v12_gex_shadow test_v12_option_flow_log test_v12_wallbounce_shadow test_v12_alttrail_shadow test_v12_daytag_shadow test_v12_daytag_live test_v12_fasttag_shadow test_v12_entryq_shadow test_v12_gex_shadow test_v12_option_flow_log test_v12_wallbounce_shadow test_v12_alttrail_shadow test_v12_daytag_shadow test_v12_daytag_live
 ```
 - The test run should end with `OK`. Also run `node test_desk_ui.js` if Node is installed; it should print PASS. Fix anything that fails before going further.
 - `.env` holds readable secrets. Never upload, email or commit it.

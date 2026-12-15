@@ -76,7 +76,7 @@ A free local watcher checks every SPY tick (about 5 per second). The AI is only 
 |---|---|---|
 | **Broker emergency stop** | A Webull STOP_LOSS at **−50%** of the fill premium, placed after every fill. It stays at Webull even if the PC or trader stops, and is cancelled and confirmed before any V12 sell. | ON |
 | **Structure stop** | SPY crosses the AI stop level (CALL: mid ≤ stop; PUT: mid ≥ stop). | ON |
-| **Option trail 20/15** | Arms once the peak bid reaches **entry × 1.20**, then sells when the bid falls to **85% of the peak bid** (15% off the peak, not off the gain). Example: entry $2.00, peak $3.00 (+50%), sells at $2.55 (+27.5%). | ON |
+| **Option trail 30/15** | Arms once the peak bid reaches **entry × 1.30** (`TRAIL30_LIVE = True` as of 2026-12-16; set it False for the old entry × 1.20 arm), then sells when the bid falls to **85% of the peak bid** (15% off the peak, not off the gain). Example: entry $2.00, peak $3.00 (+50%), sells at $2.55 (+27.5%). | ON |
 | **Profit lock 40/35** | Arms at **+40%** and sells after **35% of the peak gain** is given back (was half until 2026-12-08). Example: entry $2.00, peak $3.00, sells at $2.65. | ON |
 | **AI reversal exit** | The local model is only asked when code sees a reversal: SPY pulled back **≥ 1.0 M1-ATR** off its best price since entry **and** either live SPY crossed M1 EMA9 against the trade or the last M1 bar closed beyond the prior bar against it. The model must then answer `EXIT`. | ON |
 | **Session exit** | Flatten **15 min before close** (3:45 PM normally), or if a position is somehow from a prior day. | ON |
@@ -98,13 +98,13 @@ A free local watcher checks every SPY tick (about 5 per second). The AI is only 
 - **Earlier entry trigger** (`earlytrigger`): **live as of Dec 13, 2026** (`EARLY_TRIGGER_LIVE = True`). While flat in the entry window, a 0.25 pt SPY move inside 60 s, before the old burst (0.40 or more) has fired, wakes the AI as `early_momentum_up/down`. All gates and exits are unchanged. The shadow still logs that wake against the old trigger time. Set `EARLY_TRIGGER_LIVE = False` for the old behaviour.
 - **Trend-day wider stop** (`trendstop`): **off.** With-trend trades on a Trend day would get the SPY structure stop 0.5 point further away.
 - **Quiet-tape check** (`quiettape`): **off.** Would skip new entries while the range since 09:30 is under 0.6% of price.
-- **SPY trail** (`spytrail`): after the +20% arm, sell on a 1.0-point SPY retrace (or the bid 25% off its peak).
+- **SPY trail** (`spytrail`): after the live trail arm (+30% as of Dec 16, 2026), sell on a 1.0-point SPY retrace (or the bid 25% off its peak).
 - **1-minute-close trail** (`closetrail`): the live 15% trail level, but only on the last option bid of a minute (or at once if the bid is 25% off its peak).
 - **Fill-fix shadow** (`fillfix`).
 - **Tight-range entry** (`tightrange`): from 12:00 ET, if the last 60 M1 bars' range is under 0.40% of price, a new entry would need a close beyond the prior 60-bar low (put) or high (call).
 - **GEX wall entry** (`gex`): **off** as of Dec 13, 2026 (`SHADOW_GEX_ENABLED = False`). No entry rows. The desk still fetches the gamma-exposure walls (public Cboe delayed SPY option data, about every 30 min) because the wall-bounce shadow reads them.
 - **Day-tag / old-tag** (`daytag`, `oldtag`): the EM day tag next to the old fixed-limit tag, with the dollar difference.
-- **Alternative trails** (`trail30`, `cheaptrail`): +30% arm / 15% giveback; entries under $1.50 use 30/25.
+- **Alternative trails** (`trail30`, `cheaptrail`): trail30 is the same rule as the live 30/15 trail as of Dec 16, 2026 (the shadow reads "same as live"). cheaptrail uses 30/25 when the entry is under $1.50; at $1.50 and up its baseline is the live 30/15.
 - **Wall-bounce** (`wallbounce`): pretend trades off the 0DTE GEX walls.
 - **Fast day tag** (`fasttag`): re-checks the day tag every 5 minutes from 09:45 against how much of the expected move SPY has used, plus the premarket gap, and logs when it would have called Trend / stopped calling Chop sooner than the live tag.
 - **Chop reversal exemption** (`chopreversal`): for each chop-day block, logs whether a leg of at least 1.5 SPY points plus an M1 close back through VWAP would have let the entry through.

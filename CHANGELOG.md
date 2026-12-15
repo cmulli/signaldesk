@@ -1,5 +1,19 @@
 # SignalDesk V12 Changelog
 
+## 2026-12-15 (owner's desk)
+
+Cole's PC desk as of Tue Dec 15, 2026, about 6:40 PM ET.
+
+### Option trail 30/15 live (effective Wed Dec 16 7:30 AM ET start)
+- **Option trail now arms at +30%** (`v12_local_rules.TRAIL30_LIVE = True`, `OPTION_TRAIL_ARM = 0.30 if TRAIL30_LIVE else 0.20`). It still sells 15% off the peak bid. Profit lock (+40% / 35% giveback), AI structure stop, -50% broker stop, AI exits, session exit and every entry rule are unchanged. Set `TRAIL30_LIVE = False` for the old +20/15 trail.
+- Same rule as the log-only `trail30` shadow (`v12_alttrail_shadow.py`), which scored +$433 over Dec 9-15 with 12 changed exits. That shadow now reads "same as live". Other shadows that read `OPTION_TRAIL_ARM` (cheaptrail baseline, wall-bounce, review, chop/chase pricing) price with 30/15 from Dec 16.
+- Tests: new `test_v12_trail30_live.py` (7 tests, including a 40,000+ point check that the live exit sells exactly when the trail30 shadow rule sells). `test_v12`, `test_chop_block_pricing` now expect 0.30. Five fixture tests that check the old 20/15 mechanics (`test_v12`, `test_chop_block_pricing`, `test_v12_alttrail_shadow`, `test_v12_review_shadows`, `test_v12_wallbounce_shadow`) pin the old arm with `_old_trail_arm`. Desk suite on the PC: 434 tests OK (427 before).
+- Doc: `V12_CHANGELOG_20261215_trail30_live.md`.
+
+Files changed vs the 2026-12-13 mirror: v12_local_rules.py, test_v12.py, test_chop_block_pricing.py, test_v12_alttrail_shadow.py, test_v12_review_shadows.py, test_v12_wallbounce_shadow.py. New: test_v12_trail30_live.py, V12_CHANGELOG_20261215_trail30_live.md.
+
+Same method as 20261213: the desk-tree was copied from github-mirror-20261213 after re-hashing the PC desk before the edit (189 code files identical; the 12 sanitized files unchanged on the PC since before Dec 10), and the 8 changed or new files were overlaid straight from the PC desk. Scanned: no account last-4, tailnet, user path, keys or emails.
+
 ## 2026-12-13 (owner's desk)
 
 Cole's PC desk as of Sun Dec 13, 2026, 7:17 PM ET.

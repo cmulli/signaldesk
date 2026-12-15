@@ -4,6 +4,16 @@ from v11_rules import ET
 def at(h, m, s=0): return dt.datetime(2026, 12, 8, h, m, s, tzinfo=ET).timestamp()
 
 
+def _old_trail_arm(fn):   # 2026-12-16: the live trail is 30/15 (TRAIL30_LIVE); this test checks the old +20/15 mechanics
+    import functools, v12_local_rules as _LR
+    @functools.wraps(fn)
+    def w(*a, **k):
+        old = _LR.OPTION_TRAIL_ARM; _LR.OPTION_TRAIL_ARM = 0.20
+        try: return fn(*a, **k)
+        finally: _LR.OPTION_TRAIL_ARM = old
+    return w
+
+
 class Signal(unittest.TestCase):
     def test_bounce_and_rejection(self):
         self.assertEqual(W.signal({'open': 720.5, 'high': 720.6, 'low': 720.02, 'close': 720.3}, 720.0, 725.0), ('CALL', 720.0))
@@ -21,6 +31,7 @@ class Gex:
 
 
 class Live(unittest.TestCase):
+    @_old_trail_arm
     def test_pretend_call_entry_and_exit(self):
         with tempfile.TemporaryDirectory() as d:
             os.makedirs(os.path.join(d, 'webull_v12_data'))
