@@ -37,7 +37,7 @@ Full write-up: [Building with Grok Bot: SignalDesk and a Personal Ops Stack](htt
 
 ## What's in this repository
 
-The code here is the SignalDesk V12 desk that runs on my own PC, as of December 15, 2026. Paper only. Live trading is locked in code.
+The code here is the SignalDesk V12 desk that runs on my own PC, as of December 21, 2026. Paper only. Live trading is locked in code.
 
 - `SETUP_GUIDE.md` — install on a Windows PC, connect a Webull paper account, first run, and verification
 - `STRATEGY.md` — the full strategy with the real parameter values
@@ -45,6 +45,6 @@ The code here is the SignalDesk V12 desk that runs on my own PC, as of December 
 - `CHANGELOG.md` and `VERSION` — what's in this build
 - `code/SignalDesk-SPY-V12/` — the desk source
 
-Release: [v12-2026-12-15](https://github.com/cmulli/signaldesk/releases/tag/v12-2026-12-15).
+Release: [v12-2026-12-21](https://github.com/cmulli/signaldesk/releases/tag/v12-2026-12-21).
 
 Paper App Key and App Secret stay in a local `.env`, written by `Save-Paper-Keys.cmd`. That file is not in this repository.

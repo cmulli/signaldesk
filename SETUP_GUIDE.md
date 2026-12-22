@@ -1,6 +1,6 @@
 # SignalDesk SPY V12: Setup Guide (fresh Windows PC, new Webull account)
 
-This is the setup guide for the SignalDesk SPY V12 desk on the owner's Windows PC (code as of December 15, 2026). The repository matches that desk. It has no keys, tokens, account numbers, or trade history. Follow the steps in order. Budget about 2 hours, plus 1–2 business days if Webull's production API approval is still needed.
+This is the setup guide for the SignalDesk SPY V12 desk on the owner's Windows PC (code as of December 21, 2026). The repository matches that desk. It has no keys, tokens, account numbers, or trade history. Follow the steps in order. Budget about 2 hours, plus 1–2 business days if Webull's production API approval is still needed.
 
 > **Safety first.** V12 is **paper only**. The Webull host is hard-coded to the sandbox (`api.sandbox.webull.com`), and the trader refuses to start against anything else. Nothing in this guide turns on live trading.
 

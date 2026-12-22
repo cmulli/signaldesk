@@ -43,7 +43,7 @@ def ramp(start, step=0.02, n=24, every=2.0, base=700.0):
 
 class Flags(unittest.TestCase):
     def test_shipped_flags(self):
-        self.assertIs(LR.EARLY_TRIGGER_LIVE, True)
+        self.assertIs(LR.EARLY_TRIGGER_LIVE, False)
         self.assertEqual(LR.EARLY_TRIGGER_BURST_MIN, 0.25)
         self.assertEqual(LR.EARLY_TRIGGER_COOLDOWN_SECONDS, 180.0)
         self.assertIs(LR.SHADOW_GEX_ENABLED, False)
