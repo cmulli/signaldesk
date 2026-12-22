@@ -277,6 +277,8 @@ def main(dry_run=False, seconds=0):
         except Exception: pass
         try: entryq.observe(row)   # 2026-12-09 evening entry-quality shadows tap (chop reversal exemption, quality bar, re-entry check, quote age; log only, never blocks)
         except Exception: pass
+        try: pair_trail.observe(row)   # 2026-12-21 paired SPY-trail + 40/50 lock exit shadow tap (log only, never changes an exit)
+        except Exception: pass
     gateway = Gateway(client(), secrets=(key, secret))
     gateway.dry_run = dry_run
 
@@ -324,6 +326,10 @@ def main(dry_run=False, seconds=0):
         import v12_fasttag_shadow; fast_tag = v12_fasttag_shadow.FastTagShadow(str(ROOT), market=market, engine=engine)
     except Exception:
         fast_tag = None
+    try:   # 2026-12-21 paired exit SHADOW: SPY 1.0-pt trail arming at +30% + profit lock 40/50; log only (v12_pairtrail_shadow.py)
+        import v12_pairtrail_shadow; pair_trail = v12_pairtrail_shadow.PairTrailShadow(str(ROOT), market=market, engine=engine)
+    except Exception:
+        pair_trail = None
     try:   # 2026-12-09 evening entry-quality SHADOWS (chop reversal exemption, quality bar, re-entry check, quote age at transmit; log only; never blocks, delays or changes an order)
         import v12_entryq_shadow; entryq = v12_entryq_shadow.EntryQShadow(str(ROOT), market=market, engine=engine)
     except Exception:
@@ -855,6 +861,8 @@ def main(dry_run=False, seconds=0):
                 try: early_trigger.step(now)  # V12.9 earlier entry trigger shadow (log only; no AI call, never orders): v12_early_trigger_shadow.py
                 except Exception: pass
                 try: alt_trail.step(now)  # 2026-12-08 evening trail30 / cheaptrail exit shadows (log only)
+                except Exception: pass
+                try: pair_trail.step(now)  # 2026-12-21 paired SPY-trail + 40/50 lock exit shadow (log only)
                 except Exception: pass
                 try: wall_bounce.step(now)  # 2026-12-08 evening wall-bounce entry shadow (log only)
                 except Exception: pass

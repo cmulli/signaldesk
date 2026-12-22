@@ -95,7 +95,7 @@ A free local watcher checks every SPY tick (about 5 per second). The AI is only 
 
 ## 7. Shadow rules (log only, never trade)
 **Trend-day wider stop** (`trendstop`) and **quiet-tape** (`quiettape`) are **off** (`SHADOW_TREND_STOP_ENABLED = False`, `SHADOW_QUIET_TAPE_ENABLED = False`). Both were switched off on Dec 10, 2026. They are log-only and have been losing since Dec 7, so the desk does not write those two logs. **GEX wall entry** (`gex`) is also **off** as of Dec 13, 2026. Every other shadow below is on and writes `webull_v12_data\<name>-shadow-YYYY-MM-DD.jsonl`. None can place, cancel or block an order.
-- **Earlier entry trigger** (`earlytrigger`): **live as of Dec 13, 2026** (`EARLY_TRIGGER_LIVE = True`). While flat in the entry window, a 0.25 pt SPY move inside 60 s, before the old burst (0.40 or more) has fired, wakes the AI as `early_momentum_up/down`. All gates and exits are unchanged. The shadow still logs that wake against the old trigger time. Set `EARLY_TRIGGER_LIVE = False` for the old behaviour.
+- **Earlier entry trigger** (`earlytrigger`): **live Dec 14-21, 2026; turned back OFF after the Dec 21 close** (`EARLY_TRIGGER_LIVE = False`, so the desk uses the old trigger again from the Dec 22 start). While it was live, a 0.25 pt SPY move inside 60 s, before the old burst (0.40 or more) has fired, woke the AI as `early_momentum_up/down`. The shadow still logs that wake against the old trigger time. Set `EARLY_TRIGGER_LIVE = True` to turn it back on.
 - **Trend-day wider stop** (`trendstop`): **off.** With-trend trades on a Trend day would get the SPY structure stop 0.5 point further away.
 - **Quiet-tape check** (`quiettape`): **off.** Would skip new entries while the range since 09:30 is under 0.6% of price.
 - **SPY trail** (`spytrail`): after the live trail arm (+30% as of Dec 16, 2026), sell on a 1.0-point SPY retrace (or the bid 25% off its peak).
@@ -110,6 +110,7 @@ A free local watcher checks every SPY tick (about 5 per second). The AI is only 
 - **Chop reversal exemption** (`chopreversal`): for each chop-day block, logs whether a leg of at least 1.5 SPY points plus an M1 close back through VWAP would have let the entry through.
 - **Quality bar after 2 losses** (`qualitybar`): after two losing exits in 30 minutes, the next entry would need the last M1 close at least 0.20 beyond VWAP on the trade side. Logs only; it is not a cooldown or a cap.
 - **Re-entry check** (`reentry`): after a structure-stop or AI-reversal exit, the next same-side entry within 30 minutes would need SPY to clear the prior entry price.
+- **Paired exit** (`pairtrail`, added Dec 21, 2026, `SHADOW_PAIRTRAIL_ENABLED = True`): a SPY 1.0-point trail that arms once the option peak bid is +30% above entry, plus a profit lock that arms at +40% and sells on a 50% giveback of the gain. Writes `webull_v12_data\pairtrail-shadow-YYYY-MM-DD.jsonl`. Log only; it never changes a live exit.
 - **Buy quote age at transmit** (`quoteage`): logs the option quote age at the moment each buy is sent, and every buy skipped for a stale quote.
 - **Option flow log** (`option-flow-YYYY-MM-DD.jsonl`): at most one line per 30 s from option rows the desk already polls; feeds the EM day tag.
 - Scores: `python earlytrigger_shadow_summary.py [YYYY-MM-DD]` and `python review_shadows_summary.py [YYYY-MM-DD]`.

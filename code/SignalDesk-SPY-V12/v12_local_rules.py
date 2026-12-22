@@ -149,7 +149,7 @@ SHADOW_EARLY_COOLDOWN_SECONDS = 180.0 # per side and size, like the live BURST_C
 # the AI decision, gate-v1, anti-chase, chop-day filter, chase filter, counter-trend guard, zone checks and every exit are unchanged.
 # The old burst keeps its own cooldown and still fires exactly as before (an early wake never consumes or overwrites it).
 # The earlier-trigger shadow above keeps logging, and its follow-up rows record when the OLD burst would have fired (live vs old score).
-EARLY_TRIGGER_LIVE = True             # False = exact old trigger behaviour (next start)
+EARLY_TRIGGER_LIVE = False            # 2026-12-21 close review: turned OFF (6/6 losing days Dec 14-21; shadow still logs)
 EARLY_TRIGGER_BURST_MIN = 0.25        # points in the 60 s window (the scored shadow size)
 EARLY_TRIGGER_COOLDOWN_SECONDS = 180.0  # per side, separate from the old BURST_COOLDOWN (same as the shadow)
 # ---- 2026-12-13 GEX wall entry shadow OFF (Cole OK Sun Dec 13 evening ET; -$131 since Dec 8). v12_gex_shadow.py writes no gex_entry/gex_compare rows.
@@ -174,6 +174,13 @@ SHADOW_TIGHT_RANGE_PCT = 0.40         # percent of price (replay Dec 2-7: +$89)
 SHADOW_TIGHT_RANGE_BARS = 60
 SHADOW_FASTTAG_ENABLED = True         # LOG ONLY (2026-12-08 evening): fast day tag re-checked every 5 min from 09:45 vs EM pace + premarket gap; writes fasttag-shadow-YYYY-MM-DD.jsonl (v12_fasttag_shadow.py). Never changes the live tag/filter.
 SHADOW_ENTRYQ_ENABLED = True         # LOG ONLY (2026-12-09 evening): chop reversal exemption, (c) quality bar, (b1) re-entry check, quote age at transmit; writes chopreversal/qualitybar/reentry/quoteage-shadow-YYYY-MM-DD.jsonl (v12_entryq_shadow.py). Never blocks or changes an entry/exit/order.
+# ---- 2026-12-21 paired exit SHADOW (Dec 18 close review). LOG ONLY: v12_pairtrail_shadow.py, never changes a live exit, entry, order or trigger.
+# SPY 1.0-pt trail arming at +30% option peak (no backstop) + profit lock 40/50; writes webull_v12_data/pairtrail-shadow-YYYY-MM-DD.jsonl.
+SHADOW_PAIRTRAIL_ENABLED = True       # False = off (next start)
+SHADOW_PAIRTRAIL_SPY_ARM = 0.30       # SPY trail arms once the option peak bid is this far above entry
+SHADOW_PAIRTRAIL_PTS = 1.0            # sell when SPY is this many points off its best since arming
+SHADOW_PAIRTRAIL_LOCK_ARM = 0.40      # profit lock arms at +40%
+SHADOW_PAIRTRAIL_LOCK_GIVEBACK = 0.50 # ... and sells on a 50% giveback of the gain
 
 
 def public_exit_rules():

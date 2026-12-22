@@ -1,5 +1,20 @@
 # SignalDesk V12 Changelog
 
+## 2026-12-21 (owner's desk)
+
+Cole's PC desk as of Mon Dec 21, 2026, after the close review (about 4:55 PM ET).
+
+### Earlier entry trigger turned back off, paired trail/lock exit shadow added (effective Tue Dec 22 7:30 AM ET start)
+- **Earlier entry trigger OFF** (`v12_local_rules.EARLY_TRIGGER_LIVE = False`; it was `True` from Dec 13). The desk uses the old trigger again. It lost on all 6 live days Dec 14-21; counted one position at a time, turning it off saves about +$281 over those days (+$118 leaving out Dec 15). The earlier-trigger shadow keeps logging. Set `EARLY_TRIGGER_LIVE = True` to turn it back on.
+- **Paired exit shadow ON, log only** (`v12_local_rules.SHADOW_PAIRTRAIL_ENABLED = True`, new `v12_pairtrail_shadow.py`): SPY 1.0-pt trail arming at +30% option peak (`SHADOW_PAIRTRAIL_SPY_ARM = 0.30`, `SHADOW_PAIRTRAIL_PTS = 1.0`) + profit lock 40/50 (`SHADOW_PAIRTRAIL_LOCK_ARM = 0.40`, `SHADOW_PAIRTRAIL_LOCK_GIVEBACK = 0.50`). Writes `webull_v12_data/pairtrail-shadow-YYYY-MM-DD.jsonl`. Never changes a live exit, entry, order or trigger.
+- `SPY_V12_TRADER.py`: 3 guarded hooks for the paired shadow (create it at startup, `pair_trail.observe(row)` on each row, `pair_trail.step(now)` in the loop), each wrapped in `try/except` like the other shadows.
+- Live exits unchanged: option trail 30/15, profit lock +40/35, AI structure stop, -50% broker stop, AI exits, session exit.
+- Tests: `test_v12_early_trigger_live.py` `test_shipped_flags` now expects `EARLY_TRIGGER_LIVE` False. Desk suite on the PC: 394 tests OK.
+
+Files changed vs the 2026-12-15 mirror: SPY_V12_TRADER.py, v12_local_rules.py, test_v12_early_trigger_live.py. New: v12_pairtrail_shadow.py.
+
+Same method as 20261215: every desk file on the PC was re-hashed and compared with the 2026-12-15 mirror. Only these 4 files differ or are new; the 12 sanitized files are unchanged on the PC since Dec 10. The 4 files were copied straight from the PC desk (CRLF normalized to LF as in earlier mirrors). Scanned: no account last-4, tailnet, user path, keys or emails.
+
 ## 2026-12-15 (owner's desk)
 
 Cole's PC desk as of Tue Dec 15, 2026, about 6:40 PM ET.
